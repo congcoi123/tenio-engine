@@ -126,7 +126,8 @@ class PathTest {
     Vector2 getResult7 = actualCreateRandomPathResult.get(8);
     Vector2 getResult8 = actualCreateRandomPathResult.get(9);
     float actualResultFloat = getResult5.y;
-    assertEquals(10.0f, actualResultFloat);
+    // At angle pi, single-precision sine can produce a small offset from the centerline.
+    assertEquals(10.0f, actualResultFloat, 0.00001f);
     assertFalse(actualCreateRandomPathResult.get(6).isZero());
     assertFalse(getResult5.isZero());
     assertFalse(getResult2.isZero());
