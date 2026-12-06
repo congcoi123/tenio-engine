@@ -1,3 +1,5 @@
+package com.tenio.engine.examples;
+
 import com.tenio.engine.ecs.system.ExecuteSystem;
 import com.tenio.engine.ecs.system.implement.Systems;
 import com.tenio.engine.fsm.EntityManager;

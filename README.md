@@ -7,7 +7,7 @@
 <h1 align="center">TenIO Engine</h1>
 
 <p align="center">
-  Java 21 game simulation, ECS, state machines, physics, and open-world zones.
+  Game simulation, entity systems, and open-world zones for Java 21.
 </p>
 
 <p align="center">
@@ -27,30 +27,39 @@
 </p>
 
 <p align="center">
+  <a href="#engine-features">Engine features</a> ·
   <a href="#installation">Installation</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#open-world-integration">Open-world integration</a> ·
-  <a href="#build-and-benchmark">Build and benchmark</a> ·
+  <a href="./docs/WORLD-REVIEW.md">World audit and benchmarks</a> ·
   <a href="https://javadoc.io/doc/io.github.congcoi123/tenio-engine">Published API reference</a>
 </p>
 
-TenIO Engine supplies the game simulation layer for [TenIO](https://github.com/congcoi123/tenio).
-Use it for room-based games, real-time matches or persistent 2D zones. Engine 1.1.0 adds an
-optional world package to the existing ECS, FSM, heartbeat and physics APIs.
+TenIO Engine is the game simulation library in [TenIO](https://github.com/congcoi123/tenio).
+Use its entity systems, state machines, and 2D physics in a room-based game, a real-time match,
+or an authoritative open-world zone. It can run independently or alongside TenIO Core.
 
 | Layer | Responsibility |
 | --- | --- |
-| [TenIO Core](https://github.com/congcoi123/tenio-core#readme) | Networking, sessions, rooms and generic command routing |
-| TenIO Engine | ECS, FSM, heartbeat, 2D physics, fixed-step zones, area of interest and replication |
-| Game application | Gameplay, entity schemas, protocol encoding, persistence and session-to-zone routing |
+| [TenIO Core](https://github.com/congcoi123/tenio-core#readme) | TCP, UDP, WebSocket and HTTP, plus sessions, rooms, command routing, and network operations |
+| TenIO Engine | Game simulation, entity lifecycles, local visibility, and authoritative world-state frames |
+| TenIO Open World (optional) | Durable checkpoints, cross-process entity handoff, and capacity-based zone placement |
+| Game application | Game rules, command validation, game data schema, wire encoding, and session routing |
 
-The [TenIO examples repository](https://github.com/congcoi123/tenio-examples#readme) covers the
-broader framework. The [world example](examples/OpenWorldExample.java) in this repository runs
-without a network service.
+## Engine features
+
+| Area | Support |
+| --- | --- |
+| Entity-component system (ECS) | Entity and component pools, contexts, and systems for initialization, execution, rendering, and teardown |
+| Finite-state machines (FSM) | Entity states, transitions, and immediate or delayed messages |
+| Heartbeat | A game loop and an ECS adapter for games that use the existing heartbeat API |
+| 2D physics and debugging | Vectors, geometry, movement and steering utilities, and optional desktop debug rendering |
+| [Open-world simulation](#open-world-integration) | Fixed-step zones, bounded command queues, spatial-hash area of interest (AOI), snapshots, and acknowledged deltas |
 
 ## Installation
 
-Use a Java 21 JDK and Maven 3.9.x. Install the source version into your local Maven repository.
+Use a Java 21 JDK and Maven 3.9.x. To consume this checkout in another Maven project, install it
+locally first.
 
 ```sh
 mvn -Dgpg.skip=true install
@@ -71,57 +80,53 @@ See Maven Central for
 
 ## Quick start
 
-The [runnable example](examples/OpenWorldExample.java) creates two zones, joins the first one,
-applies a movement delta and prediction correction, then transfers to the second through a portal.
-Run it from the project root.
+The [runnable example](./src/test/java/com/tenio/engine/examples/OpenWorldExample.java) starts
+two zones in one JVM. It applies a join snapshot, reconciles predicted movement, and transfers the
+player through a portal. Run from the Engine project root. The example uses no network service.
 
 ```sh
-mvn test-compile dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
-java -cp "target/classes:$(cat target/classpath.txt)" examples/OpenWorldExample.java
+mvn test-compile org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -Dmdep.outputFile=target/classpath.txt
+java -cp "target/classes:target/test-classes:$(cat target/classpath.txt)" \
+  com.tenio.engine.examples.OpenWorldExample
 ```
 
-On Windows PowerShell, use the same Maven command and then run:
+On Windows PowerShell, use the same Maven command, then launch the compiled example.
 
 ```powershell
-java -cp "target/classes;$(Get-Content target/classpath.txt -Raw)" examples/OpenWorldExample.java
+$dependencies = (Get-Content -Raw target/classpath.txt).Trim()
+java -cp "target/classes;target/test-classes;$dependencies" com.tenio.engine.examples.OpenWorldExample
 ```
 
 ## Open-world integration
 
-Map a persistent room or region to a `WorldZone` and route authorized commands from existing
-session handlers. A standalone application can drive the same zone without Core.
+The optional `com.tenio.engine.world` package gives each region a `WorldZone`. In a Core-backed
+game, map sessions or rooms to zones and submit validated inputs from your command handlers.
 
-| API | Use it to |
-| --- | --- |
-| `WorldZone`, `ZoneConfig` | Own simulation state and configure tick rate, ingress and catch-up limits |
-| `WorldEntity`, `SpatialHash` | Represent immutable replicated state and query a circular area of interest (AOI) |
-| `WorldFrame`, `WorldReplica` | Deliver snapshots, delta updates and visibility changes |
-| `InputPrediction` | Reconcile local prediction by replaying inputs the server has yet to incorporate |
-| `ZoneDirectory`, `ZoneTransfer` | Route zones and transfer replicated ownership through same-JVM portals |
+| Feature | Release status | API and scope |
+| --- | --- | --- |
+| Area of interest | Implemented | `SpatialHash` and `WorldZone.observe` provide circular 2D interest queries and optional game-specific filtering. |
+| Entity management | Implemented | `WorldZone` owns its registry. `WorldEntity` carries immutable replicated state, and the application owns gameplay components. |
+| Fixed-timestep simulation | Implemented | `WorldZone` and `ZoneConfig` provide a single writer per zone, bounded command ingress, and capped catch-up. |
+| State synchronization | Implemented | `WorldFrame`, `WorldReplica`, and `InputPrediction` support snapshots, acknowledged deltas, resynchronization, and local input replay. The application supplies the transport. |
+| Persistent world state | Companion module | `tenio-open-world` checkpoints and restores application-defined entity snapshots. |
+| Cross-zone player transfer | Same JVM in Engine | `ZoneDirectory` and `ZoneTransfer` move replicated entity ownership within one JVM. `tenio-open-world` adds durable cross-JVM handoff, with session routing and import handled by the application. |
+| Dynamic zone allocation | Companion module | `tenio-open-world` assigns inactive zones based on live worker capacity and publishes routes after restore. |
 
-1. Construct a `WorldZone` and choose one clock. Use `schedule(executor)`, drive `advance(nanos)`
-   with an external monotonic clock, or install `asExecuteSystem()` in an existing ECS heartbeat.
-2. Queue validated immutable inputs through `submit` and handle a full queue explicitly.
-   Each tick consumes queued commands, advances gameplay at fixed delta, then runs replication.
-   Use `useEngineSystems` to compose ECS and FSM. Use `WorldEntity.at(BaseGameEntity)` to copy a
-   physics entity's position, then call `update` to move it in the spatial index.
-3. Use `observe` to create a stream and send its ID over the application's control channel.
-   `frame` returns the outstanding immutable frame until the application queues an acknowledgment.
-   Acknowledge applied revisions and repeat the acknowledgment for a duplicate revision already
-   applied by the replica. Queue `resynchronize` when the replica needs a fresh snapshot.
-4. For local prediction, retain inputs in `InputPrediction` and reconcile only after accepting a
-   frame. The authoritative input watermark is the last sequence whose effects are represented
-   in simulation. Use timestamped authoritative samples and `interpolatePosition` for remote
-   rendering.
-5. After validating portal entry, create an ownership-bound request with `prepareTransfer`.
-   Submit it to `ZoneTransfer` from the routing layer and retry `BUSY` with backoff.
-   On success, switch the session route, coordinate game-specific state and inputs, and open
-   a new replication stream.
+1. Choose one clock per zone. Use `schedule(executor)`, drive `advance(nanos)` from an external
+   monotonic clock, or add `asExecuteSystem()` to an ECS heartbeat.
+2. Send immutable commands through `submit` and handle queue rejection. Each tick drains its
+   command budget, runs simulation, then publishes frames. Use `useEngineSystems` to compose
+   ECS and FSM, and `WorldEntity.at(BaseGameEntity)` to copy position from the 2D physics layer.
+3. Use `observe` to open a stream. Pass immutable frames to a bounded outbound queue for transport
+   outside the tick. Acknowledge applied revisions and request `resynchronize` on a missing
+   baseline. Reconcile predicted inputs using the authoritative input sequence in the frame.
+4. Validate portal entry on the source writer and call `prepareTransfer`. Submit the request
+   through `ZoneTransfer` outside the simulation callback. After a successful transfer, route the
+   session to the destination and open a fresh replication stream.
 
-Keep authoritative mutations on the zone writer. Send immutable frames to a bounded outbound
-queue for serialization and transport outside the tick. Apply per-stream retransmit and timeout
-policies, and monitor queue pressure and discarded elapsed time. Cancel scheduled drivers before
-closing zones.
+Keep authoritative mutations on the zone writer. Monitor command queue pressure, discarded
+elapsed time, and slow observers. Cancel scheduled drivers before closing zones. The
+[world audit](./docs/WORLD-REVIEW.md) details the failure boundaries and remaining limitations.
 
 ## Build and benchmark
 
@@ -130,13 +135,15 @@ mvn clean test checkstyle:check
 mvn -Dtest=WorldPerformanceTest '-DargLine=-Xms256m -Xmx1g' test
 ```
 
-The benchmark covers sparse AOI against brute force, spread-out visibility and a dense
-hotspot. It reports tick percentiles, missed deadlines, allocation and GC time. The
-[world audit and benchmark report](WORLD-REVIEW.md) documents the measured workloads, the
-hotspot limit, and the remaining work for production and cross-process deployment.
+The benchmark runs with the regular Maven suite. It compares spatial queries against brute force
+and reports tick latency, allocation, and GC time for spread-out and clustered observers.
+The dense hotspot exceeded the 50 ms tick budget in the measured workload. See the
+[benchmark results](./docs/WORLD-REVIEW.md#measurements) for the setup and measured limits.
 
 ## Project resources
 
-- [Changelog](CHANGELOG.md)
-- [Contribution guide](CONTRIBUTING.md) and [release checklist](CHECKLIST.md)
-- [MIT license](LICENSE)
+- [TenIO Core guide](https://github.com/congcoi123/tenio-core#readme)
+- [TenIO examples](https://github.com/congcoi123/tenio-examples#readme)
+- [Changelog](./CHANGELOG.md)
+- [Contribution guide](./CONTRIBUTING.md) and [release checklist](./CHECKLIST.md)
+- [MIT license](./LICENSE)
