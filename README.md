@@ -7,7 +7,7 @@
 <h1 align="center">TenIO Engine</h1>
 
 <p align="center">
-  Game logic utilities, entity systems, state machines, and simulation.
+  Game simulation, entity systems, and open-world zones for Java 21.
 </p>
 
 <p align="center">
@@ -27,42 +27,123 @@
 </p>
 
 <p align="center">
+  <a href="#engine-features">Engine features</a> ·
   <a href="#installation">Installation</a> ·
-  <a href="https://github.com/congcoi123/tenio">TenIO</a> ·
-  <a href="https://github.com/congcoi123/tenio-core#readme">Core guide</a> ·
-  <a href="https://github.com/congcoi123/tenio-examples#readme">Examples</a> ·
-  <a href="https://javadoc.io/doc/io.github.congcoi123/tenio-engine">API reference</a>
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#open-world-integration">Open-world integration</a> ·
+  <a href="./docs/WORLD-REVIEW.md">World audit and benchmarks</a> ·
+  <a href="https://javadoc.io/doc/io.github.congcoi123/tenio-engine">Published API reference</a>
 </p>
 
-[`TenIO`](https://github.com/congcoi123/tenio) is an open-source project to create multiplayer online games that includes a java NIO (Non-blocking I/O) 
-based server specifically designed for multiplayer games, which supports UDP, TCP, Websocket, HTTP transports, and available simple client projects for quick development.
+TenIO Engine is the game simulation library in [TenIO](https://github.com/congcoi123/tenio).
+Use its entity systems, state machines, and 2D physics in a room-based game, a real-time match,
+or an authoritative open-world zone. It can run independently or alongside TenIO Core.
 
-This module provides the necessary mechanisms to build a game. It also supports some kind of pattern such as ECS, FSM, and integrates a simple physic 2D library. You can even observe the running entities on the server side by using the debugger window.
+| Layer | Responsibility |
+| --- | --- |
+| [TenIO Core](https://github.com/congcoi123/tenio-core#readme) | TCP, UDP, WebSocket and HTTP, plus sessions, rooms, command routing, and network operations |
+| TenIO Engine | Game simulation, entity lifecycles, local visibility, and authoritative world-state frames |
+| TenIO Open World (optional) | Durable checkpoints, cross-process entity handoff, and capacity-based zone placement |
+| Game application | Game rules, command validation, game data schema, wire encoding, and session routing |
 
-## Requirements
-Java 21+
+## Engine features
 
-## License
-The [`TenIO`](https://github.com/congcoi123/tenio) project is currently available under the [MIT](LICENSE) License.
-
-## Changelog
-Please check out the [changelog](CHANGELOG.md) for more details.
-
-## Contributing
-Please check out the [checklist](CHECKLIST.md) and [contributing guideline](CONTRIBUTING.md) for more details.
+| Area | Support |
+| --- | --- |
+| Entity-component system (ECS) | Entity and component pools, contexts, and systems for initialization, execution, rendering, and teardown |
+| Finite-state machines (FSM) | Entity states, transitions, and immediate or delayed messages |
+| Heartbeat | A game loop and an ECS adapter for games that use the existing heartbeat API |
+| 2D physics and debugging | Vectors, geometry, movement and steering utilities, and optional desktop debug rendering |
+| [Open-world simulation](#open-world-integration) | Fixed-step zones, bounded command queues, spatial-hash area of interest (AOI), snapshots, and acknowledged deltas |
 
 ## Installation
-Maven Central
+
+Use a Java 21 JDK and Maven 3.9.x. To consume this checkout in another Maven project, install it
+locally first.
+
+```sh
+mvn -Dgpg.skip=true install
+```
+
+In the consuming application's POM, declare Engine 1.1.0.
+
 ```xml
 <dependency>
     <groupId>io.github.congcoi123</groupId>
     <artifactId>tenio-engine</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
 </dependency>
 ```
-GitHub
+
+See Maven Central for
+[published versions](https://central.sonatype.com/artifact/io.github.congcoi123/tenio-engine).
+
+## Quick start
+
+The [runnable example](./src/test/java/com/tenio/engine/examples/OpenWorldExample.java) starts
+two zones in one JVM. It applies a join snapshot, reconciles predicted movement, and transfers the
+player through a portal. Run from the Engine project root. The example uses no network service.
+
 ```sh
-$ git clone https://github.com/congcoi123/tenio-engine.git
+mvn test-compile org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -Dmdep.outputFile=target/classpath.txt
+java -cp "target/classes:target/test-classes:$(cat target/classpath.txt)" \
+  com.tenio.engine.examples.OpenWorldExample
 ```
 
-> Happy coding !
+On Windows PowerShell, use the same Maven command, then launch the compiled example.
+
+```powershell
+$dependencies = (Get-Content -Raw target/classpath.txt).Trim()
+java -cp "target/classes;target/test-classes;$dependencies" com.tenio.engine.examples.OpenWorldExample
+```
+
+## Open-world integration
+
+The optional `com.tenio.engine.world` package gives each region a `WorldZone`. In a Core-backed
+game, map sessions or rooms to zones and submit validated inputs from your command handlers.
+
+| Feature | Release status | API and scope |
+| --- | --- | --- |
+| Area of interest | Implemented | `SpatialHash` and `WorldZone.observe` provide circular 2D interest queries and optional game-specific filtering. |
+| Entity management | Implemented | `WorldZone` owns its registry. `WorldEntity` carries immutable replicated state, and the application owns gameplay components. |
+| Fixed-timestep simulation | Implemented | `WorldZone` and `ZoneConfig` provide a single writer per zone, bounded command ingress, and capped catch-up. |
+| State synchronization | Implemented | `WorldFrame`, `WorldReplica`, and `InputPrediction` support snapshots, acknowledged deltas, resynchronization, and local input replay. The application supplies the transport. |
+| Persistent world state | Companion module | `tenio-open-world` checkpoints and restores application-defined entity snapshots. |
+| Cross-zone player transfer | Same JVM in Engine | `ZoneDirectory` and `ZoneTransfer` move replicated entity ownership within one JVM. `tenio-open-world` adds durable cross-JVM handoff, with session routing and import handled by the application. |
+| Dynamic zone allocation | Companion module | `tenio-open-world` assigns inactive zones based on live worker capacity and publishes routes after restore. |
+
+1. Choose one clock per zone. Use `schedule(executor)`, drive `advance(nanos)` from an external
+   monotonic clock, or add `asExecuteSystem()` to an ECS heartbeat.
+2. Send immutable commands through `submit` and handle queue rejection. Each tick drains its
+   command budget, runs simulation, then publishes frames. Use `useEngineSystems` to compose
+   ECS and FSM, and `WorldEntity.at(BaseGameEntity)` to copy position from the 2D physics layer.
+3. Use `observe` to open a stream. Pass immutable frames to a bounded outbound queue for transport
+   outside the tick. Acknowledge applied revisions and request `resynchronize` on a missing
+   baseline. Reconcile predicted inputs using the authoritative input sequence in the frame.
+4. Validate portal entry on the source writer and call `prepareTransfer`. Submit the request
+   through `ZoneTransfer` outside the simulation callback. After a successful transfer, route the
+   session to the destination and open a fresh replication stream.
+
+Keep authoritative mutations on the zone writer. Monitor command queue pressure, discarded
+elapsed time, and slow observers. Cancel scheduled drivers before closing zones. The
+[world audit](./docs/WORLD-REVIEW.md) details the failure boundaries and remaining limitations.
+
+## Build and benchmark
+
+```sh
+mvn clean test checkstyle:check
+mvn -Dtest=WorldPerformanceTest '-DargLine=-Xms256m -Xmx1g' test
+```
+
+The benchmark runs with the regular Maven suite. It compares spatial queries against brute force
+and reports tick latency, allocation, and GC time for spread-out and clustered observers.
+The dense hotspot exceeded the 50 ms tick budget in the measured workload. See the
+[benchmark results](./docs/WORLD-REVIEW.md#measurements) for the setup and measured limits.
+
+## Project resources
+
+- [TenIO Core guide](https://github.com/congcoi123/tenio-core#readme)
+- [TenIO examples](https://github.com/congcoi123/tenio-examples#readme)
+- [Changelog](./CHANGELOG.md)
+- [Contribution guide](./CONTRIBUTING.md) and [release checklist](./CHECKLIST.md)
+- [MIT license](./LICENSE)

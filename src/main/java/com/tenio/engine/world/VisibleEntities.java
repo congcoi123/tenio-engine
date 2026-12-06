@@ -1,0 +1,58 @@
+package com.tenio.engine.world;
+
+import java.util.Arrays;
+
+/**
+ * Reusable state table for a single observer. Entity IDs are positive and immutable.
+ * The table is filled and cleared in batches, so deletion markers are unnecessary.
+ */
+final class VisibleEntities {
+
+  private WorldEntity[] entries = new WorldEntity[8];
+  private int[] buckets = new int[16];
+  private int size;
+
+  void add(WorldEntity state) {
+    if (size == entries.length) {
+      entries = Arrays.copyOf(entries, Math.multiplyExact(size, 2));
+      buckets = new int[Math.multiplyExact(entries.length, 2)];
+      for (int i = 0; i < size; i++) {
+        buckets[slot(entries[i].id())] = i + 1;
+      }
+    }
+    int bucket = slot(state.id());
+    if (buckets[bucket] == 0) {
+      buckets[bucket] = ++size;
+    }
+    entries[buckets[bucket] - 1] = state;
+  }
+
+  WorldEntity get(long id) {
+    int entry = buckets[slot(id)];
+    return entry == 0 ? null : entries[entry - 1];
+  }
+
+  WorldEntity at(int index) {
+    return entries[index];
+  }
+
+  int size() {
+    return size;
+  }
+
+  void clear() {
+    Arrays.fill(entries, 0, size, null);
+    Arrays.fill(buckets, 0);
+    size = 0;
+  }
+
+  private int slot(long id) {
+    long hash = (id ^ (id >>> 33)) * 0xff51afd7ed558ccdL;
+    int mask = buckets.length - 1;
+    int index = (int) (hash ^ (hash >>> 33)) & mask;
+    while (buckets[index] != 0 && entries[buckets[index] - 1].id() != id) {
+      index = (index + 1) & mask;
+    }
+    return index;
+  }
+}
