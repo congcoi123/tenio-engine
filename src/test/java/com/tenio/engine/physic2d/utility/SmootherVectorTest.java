@@ -24,46 +24,47 @@ THE SOFTWARE.
 
 package com.tenio.engine.physic2d.utility;
 
-import com.tenio.engine.physic2d.math.Vector2;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 
+import com.tenio.engine.physic2d.math.Vector2;
+import org.junit.jupiter.api.Test;
+
 class SmootherVectorTest {
 
-    @Test
-    void testConstructor() {
-        // TODO: This test is incomplete.
-        //   Reason: R002 Missing observers.
-        //   Diffblue Cover was unable to create an assertion.
-        //   Add getters for the following fields or make them package-private:
-        //     SmootherVector.histories
-        //     SmootherVector.zeroValue
-        //     SmootherVector.nextUpdateSlot
+  @Test
+  void testConstructor() {
+    var smoother = new SmootherVector<>(2, Vector2.newInstance());
+    var first = Vector2.valueOf(4f, -6f);
+    var average = smoother.update(first);
+    assertEquals(2f, average.x);
+    assertEquals(-3f, average.y);
+    first.set(100f, 100f);
+    average = smoother.update(Vector2.valueOf(2f, 4f));
+    assertEquals(3f, average.x);
+    assertEquals(-1f, average.y);
+    average = smoother.update(Vector2.valueOf(6f, 0f));
+    assertEquals(4f, average.x);
+    assertEquals(2f, average.y);
+  }
 
-        new SmootherVector<Vector2>(3, Vector2.newInstance());
+  @Test
+  void testUpdate() {
+    Vector2 newInstanceResult = Vector2.newInstance();
+    SmootherVector<Vector2> smootherVector = new SmootherVector<Vector2>(3, newInstanceResult);
+    Vector2 actualUpdateResult = smootherVector.update(Vector2.newInstance());
+    assertNotSame(newInstanceResult, actualUpdateResult);
+    assertEquals(0.0f, actualUpdateResult.y);
+    assertEquals(0.0f, actualUpdateResult.x);
+  }
 
-    }
-
-    @Test
-    void testUpdate() {
-        Vector2 newInstanceResult = Vector2.newInstance();
-        SmootherVector<Vector2> smootherVector = new SmootherVector<Vector2>(3, newInstanceResult);
-        Vector2 actualUpdateResult = smootherVector.update(Vector2.newInstance());
-        assertNotSame(newInstanceResult, actualUpdateResult);
-        assertEquals(0.0f, actualUpdateResult.y);
-        assertEquals(0.0f, actualUpdateResult.x);
-    }
-
-    @Test
-    void testUpdate2() {
-        Vector2 newInstanceResult = Vector2.newInstance();
-        SmootherVector<Vector2> smootherVector = new SmootherVector<Vector2>(1, newInstanceResult);
-        Vector2 actualUpdateResult = smootherVector.update(Vector2.newInstance());
-        assertNotSame(newInstanceResult, actualUpdateResult);
-        assertEquals(0.0f, actualUpdateResult.y);
-        assertEquals(0.0f, actualUpdateResult.x);
-    }
+  @Test
+  void testUpdate2() {
+    Vector2 newInstanceResult = Vector2.newInstance();
+    SmootherVector<Vector2> smootherVector = new SmootherVector<Vector2>(1, newInstanceResult);
+    Vector2 actualUpdateResult = smootherVector.update(Vector2.newInstance());
+    assertNotSame(newInstanceResult, actualUpdateResult);
+    assertEquals(0.0f, actualUpdateResult.y);
+    assertEquals(0.0f, actualUpdateResult.x);
+  }
 }
-
