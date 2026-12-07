@@ -31,6 +31,7 @@
   <a href="#installation">Installation</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#open-world-integration">Open-world integration</a> ·
+  <a href="#build-and-benchmark">Build and benchmark</a> ·
   <a href="./docs/WORLD-REVIEW.md">World audit and benchmarks</a> ·
   <a href="https://javadoc.io/doc/io.github.congcoi123/tenio-engine">Published API reference</a>
 </p>
@@ -58,14 +59,16 @@ or an authoritative open-world zone. It can run independently or alongside TenIO
 
 ## Installation
 
-Use a Java 21 JDK and Maven 3.9.x. To consume this checkout in another Maven project, install it
-locally first.
+Use a Java 21 JDK and Maven 3.9.x. To build from source and install Engine in your local
+Maven repository, clone the project and run the following commands.
 
 ```sh
-mvn -Dgpg.skip=true install
+git clone https://github.com/congcoi123/tenio-engine.git
+cd tenio-engine
+mvn -Dgpg.skip=true clean install
 ```
 
-In the consuming application's POM, declare Engine 1.1.0.
+Add Engine 1.1.0 to your application’s Maven dependencies.
 
 ```xml
 <dependency>
@@ -147,3 +150,5 @@ The dense hotspot exceeded the 50 ms tick budget in the measured workload. See t
 - [Changelog](./CHANGELOG.md)
 - [Contribution guide](./CONTRIBUTING.md) and [release checklist](./CHECKLIST.md)
 - [MIT license](./LICENSE)
+
+> Happy Coding

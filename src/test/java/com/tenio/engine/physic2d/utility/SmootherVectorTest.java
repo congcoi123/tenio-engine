@@ -1,44 +1,69 @@
-package com.tenio.engine.physic2d.utility;
+/*
+The MIT License
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
+Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+
+package com.tenio.engine.physic2d.utility;
 
 import com.tenio.engine.physic2d.math.Vector2;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+
 class SmootherVectorTest {
-  @Test
-  void testConstructor() {
-    // TODO: This test is incomplete.
-    //   Reason: R002 Missing observers.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Add getters for the following fields or make them package-private:
-    //     SmootherVector.histories
-    //     SmootherVector.zeroValue
-    //     SmootherVector.nextUpdateSlot
 
-    new SmootherVector<Vector2>(3, Vector2.newInstance());
+    @Test
+    void testConstructor() {
+        // TODO: This test is incomplete.
+        //   Reason: R002 Missing observers.
+        //   Diffblue Cover was unable to create an assertion.
+        //   Add getters for the following fields or make them package-private:
+        //     SmootherVector.histories
+        //     SmootherVector.zeroValue
+        //     SmootherVector.nextUpdateSlot
 
-  }
+        new SmootherVector<Vector2>(3, Vector2.newInstance());
 
-  @Test
-  void testUpdate() {
-    Vector2 newInstanceResult = Vector2.newInstance();
-    SmootherVector<Vector2> smootherVector = new SmootherVector<Vector2>(3, newInstanceResult);
-    Vector2 actualUpdateResult = smootherVector.update(Vector2.newInstance());
-    assertNotSame(newInstanceResult, actualUpdateResult);
-    assertEquals(0.0f, actualUpdateResult.y);
-    assertEquals(0.0f, actualUpdateResult.x);
-  }
+    }
 
-  @Test
-  void testUpdate2() {
-    Vector2 newInstanceResult = Vector2.newInstance();
-    SmootherVector<Vector2> smootherVector = new SmootherVector<Vector2>(1, newInstanceResult);
-    Vector2 actualUpdateResult = smootherVector.update(Vector2.newInstance());
-    assertNotSame(newInstanceResult, actualUpdateResult);
-    assertEquals(0.0f, actualUpdateResult.y);
-    assertEquals(0.0f, actualUpdateResult.x);
-  }
+    @Test
+    void testUpdate() {
+        Vector2 newInstanceResult = Vector2.newInstance();
+        SmootherVector<Vector2> smootherVector = new SmootherVector<Vector2>(3, newInstanceResult);
+        Vector2 actualUpdateResult = smootherVector.update(Vector2.newInstance());
+        assertNotSame(newInstanceResult, actualUpdateResult);
+        assertEquals(0.0f, actualUpdateResult.y);
+        assertEquals(0.0f, actualUpdateResult.x);
+    }
+
+    @Test
+    void testUpdate2() {
+        Vector2 newInstanceResult = Vector2.newInstance();
+        SmootherVector<Vector2> smootherVector = new SmootherVector<Vector2>(1, newInstanceResult);
+        Vector2 actualUpdateResult = smootherVector.update(Vector2.newInstance());
+        assertNotSame(newInstanceResult, actualUpdateResult);
+        assertEquals(0.0f, actualUpdateResult.y);
+        assertEquals(0.0f, actualUpdateResult.x);
+    }
 }
 

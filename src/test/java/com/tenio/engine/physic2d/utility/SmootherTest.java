@@ -1,146 +1,171 @@
-package com.tenio.engine.physic2d.utility;
+/*
+The MIT License
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+
+package com.tenio.engine.physic2d.utility;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 class SmootherTest {
-  @Test
-  void testAdd() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by add(Number, Number)
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
 
-    Smoother<Number> smoother = new Smoother<Number>(3, Integer.valueOf(1));
-    Integer a = Integer.valueOf(1);
-    smoother.<Number>add(a, Integer.valueOf(1));
-  }
+    @Test
+    void testAdd() {
+        // TODO: This test is incomplete.
+        //   Reason: R004 No meaningful assertions found.
+        //   Diffblue Cover was unable to create an assertion.
+        //   Make sure that fields modified by add(Number, Number)
+        //   have package-private, protected, or public getters.
+        //   See https://diff.blue/R004 to resolve this issue.
 
-  @Test
-  void testAdd2() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by add(Number, Number)
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
+        Smoother<Number> smoother = new Smoother<Number>(3, Integer.valueOf(1));
+        Integer a = Integer.valueOf(1);
+        smoother.<Number>add(a, Integer.valueOf(1));
+    }
 
-    Smoother<Number> smoother = new Smoother<Number>(3, Integer.valueOf(1));
-    Integer a = Integer.valueOf(0);
-    smoother.<Number>add(a, Integer.valueOf(1));
-  }
+    @Test
+    void testAdd2() {
+        // TODO: This test is incomplete.
+        //   Reason: R004 No meaningful assertions found.
+        //   Diffblue Cover was unable to create an assertion.
+        //   Make sure that fields modified by add(Number, Number)
+        //   have package-private, protected, or public getters.
+        //   See https://diff.blue/R004 to resolve this issue.
 
-  @Test
-  void testAdd3() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by add(Number, Number)
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
+        Smoother<Number> smoother = new Smoother<Number>(3, Integer.valueOf(1));
+        Integer a = Integer.valueOf(0);
+        smoother.<Number>add(a, Integer.valueOf(1));
+    }
 
-    Smoother<Number> smoother = new Smoother<Number>(3, Integer.valueOf(1));
-    Integer a = Integer.valueOf(3);
-    smoother.<Number>add(a, Integer.valueOf(1));
-  }
+    @Test
+    void testAdd3() {
+        // TODO: This test is incomplete.
+        //   Reason: R004 No meaningful assertions found.
+        //   Diffblue Cover was unable to create an assertion.
+        //   Make sure that fields modified by add(Number, Number)
+        //   have package-private, protected, or public getters.
+        //   See https://diff.blue/R004 to resolve this issue.
 
-  @Test
-  void testAdd4() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by add(Number, Number)
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
+        Smoother<Number> smoother = new Smoother<Number>(3, Integer.valueOf(1));
+        Integer a = Integer.valueOf(3);
+        smoother.<Number>add(a, Integer.valueOf(1));
+    }
 
-    Smoother<Number> smoother = new Smoother<Number>(3, Integer.valueOf(1));
-    Integer a = Integer.valueOf(-1);
-    smoother.<Number>add(a, Integer.valueOf(1));
-  }
+    @Test
+    void testAdd4() {
+        // TODO: This test is incomplete.
+        //   Reason: R004 No meaningful assertions found.
+        //   Diffblue Cover was unable to create an assertion.
+        //   Make sure that fields modified by add(Number, Number)
+        //   have package-private, protected, or public getters.
+        //   See https://diff.blue/R004 to resolve this issue.
 
-  @Test
-  void testDiv() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by div(Number, float)
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
+        Smoother<Number> smoother = new Smoother<Number>(3, Integer.valueOf(1));
+        Integer a = Integer.valueOf(-1);
+        smoother.<Number>add(a, Integer.valueOf(1));
+    }
 
-    Smoother<Number> smoother = new Smoother<Number>(3, Integer.valueOf(1));
-    smoother.<Number>div(Integer.valueOf(1), 10.0f);
-  }
+    @Test
+    void testDiv() {
+        // TODO: This test is incomplete.
+        //   Reason: R004 No meaningful assertions found.
+        //   Diffblue Cover was unable to create an assertion.
+        //   Make sure that fields modified by div(Number, float)
+        //   have package-private, protected, or public getters.
+        //   See https://diff.blue/R004 to resolve this issue.
 
-  @Test
-  void testDiv2() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by div(Number, float)
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
+        Smoother<Number> smoother = new Smoother<Number>(3, Integer.valueOf(1));
+        smoother.<Number>div(Integer.valueOf(1), 10.0f);
+    }
 
-    Smoother<Number> smoother = new Smoother<Number>(3, Integer.valueOf(1));
-    smoother.<Number>div(Integer.valueOf(0), 10.0f);
-  }
+    @Test
+    void testDiv2() {
+        // TODO: This test is incomplete.
+        //   Reason: R004 No meaningful assertions found.
+        //   Diffblue Cover was unable to create an assertion.
+        //   Make sure that fields modified by div(Number, float)
+        //   have package-private, protected, or public getters.
+        //   See https://diff.blue/R004 to resolve this issue.
 
-  @Test
-  void testDiv3() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by div(Number, float)
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
+        Smoother<Number> smoother = new Smoother<Number>(3, Integer.valueOf(1));
+        smoother.<Number>div(Integer.valueOf(0), 10.0f);
+    }
 
-    Smoother<Number> smoother = new Smoother<Number>(3, Integer.valueOf(1));
-    smoother.<Number>div(Integer.valueOf(3), 10.0f);
-  }
+    @Test
+    void testDiv3() {
+        // TODO: This test is incomplete.
+        //   Reason: R004 No meaningful assertions found.
+        //   Diffblue Cover was unable to create an assertion.
+        //   Make sure that fields modified by div(Number, float)
+        //   have package-private, protected, or public getters.
+        //   See https://diff.blue/R004 to resolve this issue.
 
-  @Test
-  void testDiv4() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by div(Number, float)
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
+        Smoother<Number> smoother = new Smoother<Number>(3, Integer.valueOf(1));
+        smoother.<Number>div(Integer.valueOf(3), 10.0f);
+    }
 
-    Smoother<Number> smoother = new Smoother<Number>(3, Integer.valueOf(1));
-    smoother.<Number>div(Integer.valueOf(-1), 10.0f);
-  }
+    @Test
+    void testDiv4() {
+        // TODO: This test is incomplete.
+        //   Reason: R004 No meaningful assertions found.
+        //   Diffblue Cover was unable to create an assertion.
+        //   Make sure that fields modified by div(Number, float)
+        //   have package-private, protected, or public getters.
+        //   See https://diff.blue/R004 to resolve this issue.
 
-  @Test
-  void testConstructor() {
-    // TODO: This test is incomplete.
-    //   Reason: R002 Missing observers.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Add getters for the following fields or make them package-private:
-    //     Smoother.histories
-    //     Smoother.zeroValue
-    //     Smoother.nextUpdateSlot
+        Smoother<Number> smoother = new Smoother<Number>(3, Integer.valueOf(1));
+        smoother.<Number>div(Integer.valueOf(-1), 10.0f);
+    }
 
-    new Smoother<Number>(3, Integer.valueOf(1));
+    @Test
+    void testConstructor() {
+        // TODO: This test is incomplete.
+        //   Reason: R002 Missing observers.
+        //   Diffblue Cover was unable to create an assertion.
+        //   Add getters for the following fields or make them package-private:
+        //     Smoother.histories
+        //     Smoother.zeroValue
+        //     Smoother.nextUpdateSlot
 
-  }
+        new Smoother<Number>(3, Integer.valueOf(1));
 
-  @Test
-  void testUpdateReturnsSingleSampleAverage() {
-    Smoother<Float> smoother = new Smoother<>(1, 0.0f);
-    Float result = smoother.update(5.0f);
-    assertEquals(5.0f, result, 0.001f);
-  }
+    }
 
-  @Test
-  void testUpdateAveragesHistoryAfterWrapAround() {
-    Smoother<Float> smoother = new Smoother<>(2, 0.0f);
-    smoother.update(4.0f);
-    smoother.update(8.0f);
-    Float result = smoother.update(12.0f);
-    assertEquals(10.0f, result, 0.001f);
-  }
+    @Test
+    void testUpdateReturnsSingleSampleAverage() {
+        Smoother<Float> smoother = new Smoother<>(1, 0.0f);
+        Float result = smoother.update(5.0f);
+        assertEquals(5.0f, result, 0.001f);
+    }
+
+    @Test
+    void testUpdateAveragesHistoryAfterWrapAround() {
+        Smoother<Float> smoother = new Smoother<>(2, 0.0f);
+        smoother.update(4.0f);
+        smoother.update(8.0f);
+        Float result = smoother.update(12.0f);
+        assertEquals(10.0f, result, 0.001f);
+    }
 }
 

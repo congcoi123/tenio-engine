@@ -24,56 +24,56 @@ THE SOFTWARE.
 
 package com.tenio.engine.fsm.entity;
 
+import org.junit.jupiter.api.Test;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-import org.junit.jupiter.api.Test;
-
 class AbstractEntityTest {
 
-  @Test
-  void testDefaultConstructorGeneratesId() {
-    AbstractEntity entity = new AbstractEntity() {
-      @Override
-      public void update(float deltaTime) {
-      }
+    @Test
+    void testDefaultConstructorGeneratesId() {
+        AbstractEntity entity = new AbstractEntity() {
+            @Override
+            public void update(float deltaTime) {
+            }
 
-      @Override
-      public boolean handleMessage(Telegram msg) {
-        return false;
-      }
-    };
-    assertNotNull(entity.getId());
-  }
+            @Override
+            public boolean handleMessage(Telegram msg) {
+                return false;
+            }
+        };
+        assertNotNull(entity.getId());
+    }
 
-  @Test
-  void testStringConstructorSetsId() {
-    AbstractEntity entity = new AbstractEntity("my-id") {
-      @Override
-      public void update(float deltaTime) {
-      }
+    @Test
+    void testStringConstructorSetsId() {
+        AbstractEntity entity = new AbstractEntity("my-id") {
+            @Override
+            public void update(float deltaTime) {
+            }
 
-      @Override
-      public boolean handleMessage(Telegram msg) {
-        return false;
-      }
-    };
-    assertEquals("my-id", entity.getId());
-  }
+            @Override
+            public boolean handleMessage(Telegram msg) {
+                return false;
+            }
+        };
+        assertEquals("my-id", entity.getId());
+    }
 
-  @Test
-  void testSetId() {
-    AbstractEntity entity = new AbstractEntity("original") {
-      @Override
-      public void update(float deltaTime) {
-      }
+    @Test
+    void testSetId() {
+        AbstractEntity entity = new AbstractEntity("original") {
+            @Override
+            public void update(float deltaTime) {
+            }
 
-      @Override
-      public boolean handleMessage(Telegram msg) {
-        return false;
-      }
-    };
-    entity.setId("updated");
-    assertEquals("updated", entity.getId());
-  }
+            @Override
+            public boolean handleMessage(Telegram msg) {
+                return false;
+            }
+        };
+        entity.setId("updated");
+        assertEquals("updated", entity.getId());
+    }
 }
