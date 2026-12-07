@@ -1,13 +1,3 @@
-# TenIO Engine 1.1.0 world package review
-
-## Baseline and compatibility
-
-The supplied ZIP identifies itself as Engine 1.0.0. It contains 50 production Java files and
-no world package. The pasted open-world discussion defines the scope and the implementation
-adds the world API on top of that ZIP. Existing production types and method signatures are
-preserved. TenIO Common stays at 1.0.0, Core is outside the patch, and the world package adds
-no dependencies. The Engine artifact version is 1.1.0.
-
 ## Audit result
 
 | Area | Finding or risk | Implementation and verification |
