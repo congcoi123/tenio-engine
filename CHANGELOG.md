@@ -49,14 +49,6 @@
 ## 0.7.0 2026-04-12 Feature release
 - Supports Java 21 Features
 
-## 1.1.0 2026-12-05 Feature release
-- Added optional fixed-step world zones, bounded command ingress, and spatial-hash AOI.
-- Added acknowledged snapshots and deltas, replica recovery, and bounded input prediction.
-- Added a zone directory and atomic same-JVM portal transfers for replicated entity state.
-- Added a runnable usage example, concurrency regression tests, and reproducible benchmark tests.
-- Generate source and JavaDoc archives during packaging so test runs focus on validation.
-- Run all Jupiter tests directly in Surefire, including the world benchmark tests.
-
 ## 1.0.0 2026-11-11 Feature release
 - Updated the `tenio-common` dependency to 1.0.0.
 - Synchronized ECS context operations, added entity-map snapshots and component-array copies, and reworked entity destruction, component reclamation, and context reset.
@@ -73,3 +65,11 @@
 - Changed world wrapping to use modulo arithmetic and return a new vector, and handled single-whisker generation.
 - Fixed pixel, arrowhead, rectangle, and background rendering, and added an explicit error for missing icon resources.
 - Updated tests for pool construction failures, message identity, movement checks, path copying, validation, smoothing, and world wrapping.
+
+## 1.1.0 2026-12-05 Feature release
+- Added optional fixed-step world zones, bounded command ingress, and spatial-hash AOI.
+- Added acknowledged snapshots and deltas, replica recovery, and bounded input prediction.
+- Added a zone directory and atomic same-JVM portal transfers for replicated entity state.
+- Added a runnable usage example, concurrency regression tests, and reproducible benchmark tests.
+- Generate source and JavaDoc archives during packaging so test runs focus on validation.
+- Run all Jupiter tests directly in Surefire, including the world benchmark tests.
