@@ -57,49 +57,6 @@ or an authoritative open-world zone. It can run independently or alongside TenIO
 | 2D physics and debugging | Vectors, geometry, movement and steering utilities, and optional desktop debug rendering |
 | [Open-world simulation](#open-world-integration) | Fixed-step zones, bounded command queues, spatial-hash area of interest (AOI), snapshots, and acknowledged deltas |
 
-## Installation
-
-Use a Java 21 JDK and Maven 3.9.x. To build from source and install Engine in your local
-Maven repository, clone the project and run the following commands.
-
-```sh
-git clone https://github.com/congcoi123/tenio-engine.git
-cd tenio-engine
-mvn -Dgpg.skip=true clean install
-```
-
-Add Engine 1.1.0 to your application’s Maven dependencies.
-
-```xml
-<dependency>
-    <groupId>io.github.congcoi123</groupId>
-    <artifactId>tenio-engine</artifactId>
-    <version>1.1.0</version>
-</dependency>
-```
-
-See Maven Central for
-[published versions](https://central.sonatype.com/artifact/io.github.congcoi123/tenio-engine).
-
-## Quick start
-
-The [runnable example](./src/test/java/com/tenio/engine/examples/OpenWorldExample.java) starts
-two zones in one JVM. It applies a join snapshot, reconciles predicted movement, and transfers the
-player through a portal. Run from the Engine project root. The example uses no network service.
-
-```sh
-mvn test-compile org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -Dmdep.outputFile=target/classpath.txt
-java -cp "target/classes:target/test-classes:$(cat target/classpath.txt)" \
-  com.tenio.engine.examples.OpenWorldExample
-```
-
-On Windows PowerShell, use the same Maven command, then launch the compiled example.
-
-```powershell
-$dependencies = (Get-Content -Raw target/classpath.txt).Trim()
-java -cp "target/classes;target/test-classes;$dependencies" com.tenio.engine.examples.OpenWorldExample
-```
-
 ## Open-world integration
 
 The optional `com.tenio.engine.world` package gives each region a `WorldZone`. In a Core-backed
@@ -147,8 +104,72 @@ The dense hotspot exceeded the 50 ms tick budget in the measured workload. See t
 
 - [TenIO Core guide](https://github.com/congcoi123/tenio-core#readme)
 - [TenIO examples](https://github.com/congcoi123/tenio-examples#readme)
-- [Changelog](./CHANGELOG.md)
-- [Contribution guide](./CONTRIBUTING.md) and [release checklist](./CHECKLIST.md)
-- [MIT license](./LICENSE)
+
+## Quick start
+
+The [runnable example](./src/test/java/com/tenio/engine/examples/OpenWorldExample.java) starts
+two zones in one JVM. It applies a join snapshot, reconciles predicted movement, and transfers the
+player through a portal. Run from the Engine project root. The example uses no network service.
+
+```sh
+mvn test-compile org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -Dmdep.outputFile=target/classpath.txt
+java -cp "target/classes:target/test-classes:$(cat target/classpath.txt)" \
+  com.tenio.engine.examples.OpenWorldExample
+```
+
+On Windows PowerShell, use the same Maven command, then launch the compiled example.
+
+```powershell
+$dependencies = (Get-Content -Raw target/classpath.txt).Trim()
+java -cp "target/classes;target/test-classes;$dependencies" com.tenio.engine.examples.OpenWorldExample
+```
+
+## Requirements
+
+Java 21 or newer. Use Maven 3.9.x to build from source. Engine declares the following
+direct dependencies.
+
+| Dependency | Used for |
+| --- | --- |
+| TenIO Common | Shared logging, pooling, and math and time utilities |
+| Guava | General-purpose Java utilities |
+| JSR-305 | Thread-safety annotations |
+| Log4j 2 | Logging API and implementation |
+
+## License
+
+TenIO Engine is available under the [MIT License](LICENSE).
+
+## Changelog
+
+See the [changelog](CHANGELOG.md) for the full release history.
+
+## Contributing
+
+See the [contributing guide](CONTRIBUTING.md) and [release checklist](CHECKLIST.md).
+
+## Installation
+
+Add the dependency to your Maven project.
+
+```xml
+<dependency>
+    <groupId>io.github.congcoi123</groupId>
+    <artifactId>tenio-engine</artifactId>
+    <version>1.1.0</version>
+</dependency>
+```
+
+To build from source and install Engine into your local Maven repository, clone the
+repository and run the build from its root.
+
+```sh
+git clone https://github.com/congcoi123/tenio-engine.git
+cd tenio-engine
+mvn -Dgpg.skip=true clean install
+```
+
+See [Maven Central](https://central.sonatype.com/artifact/io.github.congcoi123/tenio-engine)
+for published versions.`
 
 > Happy Coding
