@@ -1,60 +1,71 @@
+/*
+The MIT License
+
+Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+
 package com.tenio.engine.physic2d.math;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class Matrix3Test {
+
   @Test
   void testNewInstance() {
-    // TODO: This test is incomplete.
-    //   Reason: R002 Missing observers.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Add getters for the following fields or make them package-private:
-    //     Matrix3.matrix
-    //     Matrix3.tempMatrix
-
-    Matrix3.newInstance();
+    assertTransform(Matrix3.newInstance(), 2f, -3f, 2f, -3f);
   }
 
   @Test
   void testNewInstance2() {
-    // TODO: This test is incomplete.
-    //   Reason: R002 Missing observers.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Add getters for the following fields or make them package-private:
-    //     Matrix3.matrix
-    //     Matrix3.tempMatrix
-
-    Matrix3.newInstance();
+    var changed = Matrix3.newInstance();
+    changed.translate(5f, 7f);
+    assertTransform(Matrix3.newInstance(), 2f, -3f, 2f, -3f);
+    assertTransform(changed, 2f, -3f, 7f, 4f);
   }
 
   @Test
   void testInitialize() {
-    // TODO: This test is incomplete.
-    //   Reason: R002 Missing observers.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Add getters for the following fields or make them package-private:
-    //     Matrix3.matrix
-    //     Matrix3.tempMatrix
-
-    Matrix3.newInstance().initialize();
+    var matrix = Matrix3.newInstance();
+    matrix.scale(2f, 4f);
+    matrix.translate(5f, -7f);
+    matrix.initialize();
+    assertTransform(matrix, 3f, 4f, 3f, 4f);
   }
 
   @Test
   void testTransformVector2Ds() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by transformVector2Ds(List)
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
-
-    Matrix3 newInstanceResult = Matrix3.newInstance();
-    newInstanceResult.transformVector2Ds(new ArrayList<Vector2>());
+    var matrix = Matrix3.newInstance();
+    matrix.translate(3f, -2f);
+    var first = Vector2.valueOf(1f, 5f);
+    var second = Vector2.valueOf(-4f, 0f);
+    matrix.transformVector2Ds(List.of(first, second));
+    assertEquals(4f, first.x);
+    assertEquals(3f, first.y);
+    assertEquals(-1f, second.x);
+    assertEquals(-2f, second.y);
   }
 
   @Test
@@ -96,52 +107,30 @@ class Matrix3Test {
 
   @Test
   void testTranslate() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by translate(float, float)
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
-
-    Matrix3.newInstance().translate(10.0f, 10.0f);
+    var matrix = Matrix3.newInstance();
+    matrix.translate(10f, -4f);
+    assertTransform(matrix, 2f, 3f, 12f, -1f);
   }
 
   @Test
   void testScale() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by scale(float, float)
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
-
-    Matrix3.newInstance().scale(10.0f, 10.0f);
+    var matrix = Matrix3.newInstance();
+    matrix.scale(3f, -2f);
+    assertTransform(matrix, 2f, 5f, 6f, -10f);
   }
 
   @Test
   void testRotate() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by rotate(float)
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
-
-    Matrix3.newInstance().rotate(10.0f);
+    var matrix = Matrix3.newInstance();
+    matrix.rotate((float) (Math.PI / 2));
+    assertTransform(matrix, 2f, 3f, -3f, 2f);
   }
 
   @Test
   void testRotate2() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by rotate(Vector2, Vector2)
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
-
-    Matrix3 newInstanceResult = Matrix3.newInstance();
-    Vector2 forward = Vector2.newInstance();
-    newInstanceResult.rotate(forward, Vector2.newInstance());
+    var matrix = Matrix3.newInstance();
+    matrix.rotate(Vector2.valueOf(0f, -1f), Vector2.valueOf(1f, 0f));
+    assertTransform(matrix, 2f, 3f, 3f, -2f);
   }
 
   @Test
@@ -159,5 +148,12 @@ class Matrix3Test {
     Vector2 v = Vector2.newInstance();
     assertDoesNotThrow(() -> m.transformVector2D(v));
   }
-}
 
+  private static void assertTransform(
+      Matrix3 matrix, float x, float y, float resultX, float resultY) {
+    var vector = Vector2.valueOf(x, y);
+    matrix.transformVector2D(vector);
+    assertEquals(resultX, vector.x, 0.000001f);
+    assertEquals(resultY, vector.y, 0.000001f);
+  }
+}

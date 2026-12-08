@@ -1,3 +1,27 @@
+/*
+The MIT License
+
+Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+
 package com.tenio.engine.physic2d.utility;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -10,13 +34,15 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class TransformationTest {
+
   @Test
   void testPointsToWorldSpace() {
     ArrayList<Vector2> points = new ArrayList<Vector2>();
     Vector2 position = Vector2.newInstance();
     Vector2 forward = Vector2.newInstance();
-    assertTrue(Transformation.pointsToWorldSpace(points, position, forward, Vector2.newInstance())
-        .isEmpty());
+    assertTrue(
+        Transformation.pointsToWorldSpace(points, position, forward, Vector2.newInstance())
+            .isEmpty());
   }
 
   @Test
@@ -26,8 +52,7 @@ class TransformationTest {
     Vector2 position = Vector2.newInstance();
     Vector2 forward = Vector2.newInstance();
     List<Vector2> actualPointsToWorldSpaceResult =
-        Transformation.pointsToWorldSpace(vector2List, position, forward,
-            Vector2.newInstance());
+        Transformation.pointsToWorldSpace(vector2List, position, forward, Vector2.newInstance());
     assertEquals(1, actualPointsToWorldSpaceResult.size());
     Vector2 getResult = actualPointsToWorldSpaceResult.get(0);
     assertEquals(0.0f, getResult.y);
@@ -42,8 +67,7 @@ class TransformationTest {
     Vector2 position = Vector2.newInstance();
     Vector2 forward = Vector2.newInstance();
     List<Vector2> actualPointsToWorldSpaceResult =
-        Transformation.pointsToWorldSpace(vector2List, position, forward,
-            Vector2.newInstance());
+        Transformation.pointsToWorldSpace(vector2List, position, forward, Vector2.newInstance());
     assertEquals(2, actualPointsToWorldSpaceResult.size());
     Vector2 getResult = actualPointsToWorldSpaceResult.get(0);
     assertEquals(0.0f, getResult.y);
@@ -72,8 +96,8 @@ class TransformationTest {
     Vector2 forward = Vector2.newInstance();
     Vector2 side = Vector2.newInstance();
     List<Vector2> actualPointsToWorldSpaceResult =
-        Transformation.pointsToWorldSpace(vector2List, position, forward,
-            side, Vector2.newInstance());
+        Transformation.pointsToWorldSpace(
+            vector2List, position, forward, side, Vector2.newInstance());
     assertEquals(1, actualPointsToWorldSpaceResult.size());
     Vector2 getResult = actualPointsToWorldSpaceResult.get(0);
     assertEquals(0.0f, getResult.y);
@@ -89,8 +113,8 @@ class TransformationTest {
     Vector2 forward = Vector2.newInstance();
     Vector2 side = Vector2.newInstance();
     List<Vector2> actualPointsToWorldSpaceResult =
-        Transformation.pointsToWorldSpace(vector2List, position, forward,
-            side, Vector2.newInstance());
+        Transformation.pointsToWorldSpace(
+            vector2List, position, forward, side, Vector2.newInstance());
     assertEquals(2, actualPointsToWorldSpaceResult.size());
     Vector2 getResult = actualPointsToWorldSpaceResult.get(0);
     assertEquals(0.0f, getResult.y);
@@ -106,8 +130,7 @@ class TransformationTest {
     Vector2 agentHeading = Vector2.newInstance();
     Vector2 agentSide = Vector2.newInstance();
     Vector2 actualPointToWorldSpaceResult =
-        Transformation.pointToWorldSpace(point, agentHeading, agentSide,
-            Vector2.newInstance());
+        Transformation.pointToWorldSpace(point, agentHeading, agentSide, Vector2.newInstance());
     assertEquals(0.0f, actualPointToWorldSpaceResult.y);
     assertEquals(0.0f, actualPointToWorldSpaceResult.x);
   }
@@ -116,8 +139,8 @@ class TransformationTest {
   void testVectorToWorldSpace() {
     Vector2 vector = Vector2.newInstance();
     Vector2 agentHeading = Vector2.newInstance();
-    Vector2 actualVectorToWorldSpaceResult = Transformation.vectorToWorldSpace(vector, agentHeading,
-        Vector2.newInstance());
+    Vector2 actualVectorToWorldSpaceResult =
+        Transformation.vectorToWorldSpace(vector, agentHeading, Vector2.newInstance());
     assertEquals(0.0f, actualVectorToWorldSpaceResult.y);
     assertEquals(0.0f, actualVectorToWorldSpaceResult.x);
   }
@@ -128,8 +151,7 @@ class TransformationTest {
     Vector2 agentHeading = Vector2.newInstance();
     Vector2 agentSide = Vector2.newInstance();
     Vector2 actualPointToLocalSpaceResult =
-        Transformation.pointToLocalSpace(point, agentHeading, agentSide,
-            Vector2.newInstance());
+        Transformation.pointToLocalSpace(point, agentHeading, agentSide, Vector2.newInstance());
     assertEquals(0.0f, actualPointToLocalSpaceResult.y);
     assertEquals(0.0f, actualPointToLocalSpaceResult.x);
   }
@@ -138,8 +160,8 @@ class TransformationTest {
   void testVectorToLocalSpace() {
     Vector2 vector = Vector2.newInstance();
     Vector2 agentHeading = Vector2.newInstance();
-    Vector2 actualVectorToLocalSpaceResult = Transformation.vectorToLocalSpace(vector, agentHeading,
-        Vector2.newInstance());
+    Vector2 actualVectorToLocalSpaceResult =
+        Transformation.vectorToLocalSpace(vector, agentHeading, Vector2.newInstance());
     assertEquals(0.0f, actualVectorToLocalSpaceResult.y);
     assertEquals(0.0f, actualVectorToLocalSpaceResult.x);
   }
@@ -164,8 +186,7 @@ class TransformationTest {
   void testCreateWhiskers() {
     Vector2 facing = Vector2.newInstance();
     List<Vector2> actualCreateWhiskersResult =
-        Transformation.createWhiskers(10, 10.0f, 10.0f, facing,
-            Vector2.newInstance());
+        Transformation.createWhiskers(10, 10.0f, 10.0f, facing, Vector2.newInstance());
     assertEquals(10, actualCreateWhiskersResult.size());
     Vector2 getResult = actualCreateWhiskersResult.get(5);
     assertEquals(0.0f, getResult.y);
@@ -217,7 +238,8 @@ class TransformationTest {
     side.set(0.0f, 1.0f);
     Vector2 scale = Vector2.newInstance();
     scale.set(2.0f, 2.0f);
-    List<Vector2> result = Transformation.pointsToWorldSpace(points, position, forward, side, scale);
+    List<Vector2> result =
+        Transformation.pointsToWorldSpace(points, position, forward, side, scale);
     assertEquals(1, result.size());
   }
 
@@ -230,7 +252,8 @@ class TransformationTest {
     Vector2 side = Vector2.newInstance();
     Vector2 scale = Vector2.newInstance();
     scale.set(1.0f, 1.0f);
-    List<Vector2> result = Transformation.pointsToWorldSpace(points, position, forward, side, scale);
+    List<Vector2> result =
+        Transformation.pointsToWorldSpace(points, position, forward, side, scale);
     assertEquals(1, result.size());
     assertEquals(0.0f, result.get(0).x);
     assertEquals(0.0f, result.get(0).y);
@@ -238,14 +261,15 @@ class TransformationTest {
 
   @Test
   void testWrapAround() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by wrapAround(Vector2, int, int)
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
-
-    Transformation.wrapAround(Vector2.newInstance(), 3, 3);
+    var position = Vector2.valueOf(-11f, 27f);
+    var wrapped = Transformation.wrapAround(position, 10, 12);
+    assertEquals(9f, wrapped.x);
+    assertEquals(3f, wrapped.y);
+    assertEquals(-11f, position.x);
+    assertEquals(27f, position.y);
+    var boundary = Transformation.wrapAround(Vector2.valueOf(10f, 12f), 10, 12);
+    assertEquals(0f, boundary.x);
+    assertEquals(0f, boundary.y);
   }
 
   @Test
@@ -288,4 +312,3 @@ class TransformationTest {
     assertEquals(-1.0f, newInstanceResult.y);
   }
 }
-

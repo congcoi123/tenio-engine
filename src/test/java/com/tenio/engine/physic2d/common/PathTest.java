@@ -1,10 +1,34 @@
+/*
+The MIT License
+
+Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+
 package com.tenio.engine.physic2d.common;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -75,14 +99,19 @@ class PathTest {
 
   @Test
   void testSetToNextWayPoint() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by setToNextWayPoint()
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
-
-    (new Path(10, 10.0f, 10.0f, 10.0f, 10.0f, true)).setToNextWayPoint();
+    var path = new Path();
+    path.setWayPoints(List.of(Vector2.valueOf(2f, 3f), Vector2.valueOf(7f, 9f)));
+    assertEquals(2f, path.getCurrentWayPoint().x);
+    path.setToNextWayPoint();
+    assertEquals(7f, path.getCurrentWayPoint().x);
+    assertEquals(9f, path.getCurrentWayPoint().y);
+    assertTrue(path.isEndOfWayPoints());
+    path.setToNextWayPoint();
+    assertEquals(7f, path.getCurrentWayPoint().x);
+    path.enableLoop(true);
+    path.setToNextWayPoint();
+    assertEquals(2f, path.getCurrentWayPoint().x);
+    assertEquals(3f, path.getCurrentWayPoint().y);
   }
 
   @Test
@@ -126,7 +155,8 @@ class PathTest {
     Vector2 getResult7 = actualCreateRandomPathResult.get(8);
     Vector2 getResult8 = actualCreateRandomPathResult.get(9);
     float actualResultFloat = getResult5.y;
-    assertEquals(10.0f, actualResultFloat);
+    // At angle pi, single-precision sine can produce a small offset from the centerline.
+    assertEquals(10.0f, actualResultFloat, 0.00001f);
     assertFalse(actualCreateRandomPathResult.get(6).isZero());
     assertFalse(getResult5.isZero());
     assertFalse(getResult2.isZero());
@@ -222,4 +252,18 @@ class PathTest {
     assertTrue(path.isEndOfWayPoints());
     assertNotSame(vector2List, path.getWayPoints());
   }
+
+  @Test
+  void randomPathStaysInsideTranslatedAndDegenerateBounds() {
+    var path = new Path();
+    for (Vector2 point : path.createRandomPath(64, -120, 40, -110, 75)) {
+      assertTrue(point.x >= -120 && point.x <= -110);
+      assertTrue(point.y >= 40 && point.y <= 75);
+    }
+    for (Vector2 point : path.createRandomPath(8, -5, 20, -5, 20)) {
+      assertEquals(-5f, point.x);
+      assertEquals(20f, point.y);
+    }
+  }
+
 }

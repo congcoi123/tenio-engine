@@ -1,4 +1,32 @@
+/*
+The MIT License
+
+Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+
 package com.tenio.engine.fsm.entity;
+
+import com.tenio.engine.fsm.EntityManager;
+import com.tenio.engine.fsm.MessageDispatcher;
+import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -10,203 +38,212 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.tenio.engine.fsm.EntityManager;
-import com.tenio.engine.fsm.MessageDispatcher;
-import org.junit.jupiter.api.Test;
-
 class FsmComponentTest {
-  @Test
-  void testUpdate() {
-    FsmComponent<Object> fsmComponent =
-        new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
-    fsmComponent.update(0.5);
-    assertNull(fsmComponent.getCurrentState());
-    assertNull(fsmComponent.getPreviousState());
-    assertNull(fsmComponent.getGlobalState());
-  }
 
-  @Test
-  void testUpdate2() {
-    State<Object> state = (State<Object>) mock(State.class);
-    doNothing().when(state).execute((Object) any());
+    @Test
+    void testUpdate() {
+        FsmComponent<Object> fsmComponent =
+                new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
+        fsmComponent.update(0.5);
+        assertNull(fsmComponent.getCurrentState());
+        assertNull(fsmComponent.getPreviousState());
+        assertNull(fsmComponent.getGlobalState());
+    }
 
-    FsmComponent<Object> fsmComponent =
-        new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
-    fsmComponent.setGlobalState(state);
-    fsmComponent.update(0.5);
-    verify(state).execute((Object) any());
-  }
+    @Test
+    void testUpdate2() {
+        State<Object> state = (State<Object>) mock(State.class);
+        doNothing().when(state).execute(any());
 
-  @Test
-  void testUpdate3() {
-    State<Object> state = (State<Object>) mock(State.class);
-    doNothing().when(state).execute((Object) any());
-    State<Object> state1 = (State<Object>) mock(State.class);
-    doNothing().when(state1).execute((Object) any());
+        FsmComponent<Object> fsmComponent =
+                new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
+        fsmComponent.setGlobalState(state);
+        fsmComponent.update(0.5);
+        verify(state).execute(any());
+    }
 
-    FsmComponent<Object> fsmComponent =
-        new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
-    fsmComponent.setCurrentState(state1);
-    fsmComponent.setGlobalState(state);
-    fsmComponent.update(0.5);
-    verify(state1).execute((Object) any());
-    verify(state).execute((Object) any());
-  }
+    @Test
+    void testUpdate3() {
+        State<Object> state = (State<Object>) mock(State.class);
+        doNothing().when(state).execute(any());
+        State<Object> state1 = (State<Object>) mock(State.class);
+        doNothing().when(state1).execute(any());
 
-  @Test
-  void testHandleMessage() {
-    FsmComponent<Object> fsmComponent =
-        new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
-    assertFalse(fsmComponent.handleMessage(new Telegram()));
-  }
+        FsmComponent<Object> fsmComponent =
+                new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
+        fsmComponent.setCurrentState(state1);
+        fsmComponent.setGlobalState(state);
+        fsmComponent.update(0.5);
+        verify(state1).execute(any());
+        verify(state).execute(any());
+    }
 
-  @Test
-  void testHandleMessage2() {
-    State<Object> state = (State<Object>) mock(State.class);
-    when(state.onMessage((Object) any(), (Telegram) any())).thenReturn(true);
+    @Test
+    void testHandleMessage() {
+        FsmComponent<Object> fsmComponent =
+                new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
+        assertFalse(fsmComponent.handleMessage(new Telegram()));
+    }
 
-    FsmComponent<Object> fsmComponent =
-        new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
-    fsmComponent.setGlobalState(state);
-    assertTrue(fsmComponent.handleMessage(new Telegram()));
-    verify(state).onMessage((Object) any(), (Telegram) any());
-  }
+    @Test
+    void testHandleMessage2() {
+        State<Object> state = (State<Object>) mock(State.class);
+        when(state.onMessage(any(), any())).thenReturn(true);
 
-  @Test
-  void testHandleMessage3() {
-    State<Object> state = (State<Object>) mock(State.class);
-    when(state.onMessage((Object) any(), (Telegram) any())).thenReturn(false);
+        FsmComponent<Object> fsmComponent =
+                new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
+        fsmComponent.setGlobalState(state);
+        assertTrue(fsmComponent.handleMessage(new Telegram()));
+        verify(state).onMessage(any(), any());
+    }
 
-    FsmComponent<Object> fsmComponent =
-        new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
-    fsmComponent.setGlobalState(state);
-    assertFalse(fsmComponent.handleMessage(new Telegram()));
-    verify(state).onMessage((Object) any(), (Telegram) any());
-  }
+    @Test
+    void testHandleMessage3() {
+        State<Object> state = (State<Object>) mock(State.class);
+        when(state.onMessage(any(), any())).thenReturn(false);
 
-  @Test
-  void testHandleMessage4() {
-    State<Object> state = (State<Object>) mock(State.class);
-    when(state.onMessage((Object) any(), (Telegram) any())).thenReturn(true);
-    State<Object> state1 = (State<Object>) mock(State.class);
-    when(state1.onMessage((Object) any(), (Telegram) any())).thenReturn(true);
+        FsmComponent<Object> fsmComponent =
+                new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
+        fsmComponent.setGlobalState(state);
+        assertFalse(fsmComponent.handleMessage(new Telegram()));
+        verify(state).onMessage(any(), any());
+    }
 
-    FsmComponent<Object> fsmComponent =
-        new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
-    fsmComponent.setCurrentState(state1);
-    fsmComponent.setGlobalState(state);
-    assertTrue(fsmComponent.handleMessage(new Telegram()));
-    verify(state1).onMessage((Object) any(), (Telegram) any());
-  }
+    @Test
+    void testHandleMessage4() {
+        State<Object> state = (State<Object>) mock(State.class);
+        when(state.onMessage(any(), any())).thenReturn(true);
+        State<Object> state1 = (State<Object>) mock(State.class);
+        when(state1.onMessage(any(), any())).thenReturn(true);
 
-  @Test
-  void testHandleMessage5() {
-    State<Object> state = (State<Object>) mock(State.class);
-    when(state.onMessage((Object) any(), (Telegram) any())).thenReturn(true);
-    State<Object> state1 = (State<Object>) mock(State.class);
-    when(state1.onMessage((Object) any(), (Telegram) any())).thenReturn(false);
+        FsmComponent<Object> fsmComponent =
+                new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
+        fsmComponent.setCurrentState(state1);
+        fsmComponent.setGlobalState(state);
+        assertTrue(fsmComponent.handleMessage(new Telegram()));
+        verify(state1).onMessage(any(), any());
+    }
 
-    FsmComponent<Object> fsmComponent =
-        new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
-    fsmComponent.setCurrentState(state1);
-    fsmComponent.setGlobalState(state);
-    assertTrue(fsmComponent.handleMessage(new Telegram()));
-    verify(state1).onMessage((Object) any(), (Telegram) any());
-    verify(state).onMessage((Object) any(), (Telegram) any());
-  }
+    @Test
+    void testHandleMessage5() {
+        State<Object> state = (State<Object>) mock(State.class);
+        when(state.onMessage(any(), any())).thenReturn(true);
+        State<Object> state1 = (State<Object>) mock(State.class);
+        when(state1.onMessage(any(), any())).thenReturn(false);
 
-  @Test
-  void testChangeState() {
-    State<Object> state = (State<Object>) mock(State.class);
-    doNothing().when(state).exit((Object) any());
+        FsmComponent<Object> fsmComponent =
+                new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
+        fsmComponent.setCurrentState(state1);
+        fsmComponent.setGlobalState(state);
+        assertTrue(fsmComponent.handleMessage(new Telegram()));
+        verify(state1).onMessage(any(), any());
+        verify(state).onMessage(any(), any());
+    }
 
-    FsmComponent<Object> fsmComponent =
-        new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
-    fsmComponent.setCurrentState(state);
-    State<Object> state1 = (State<Object>) mock(State.class);
-    doNothing().when(state1).enter((Object) any());
-    fsmComponent.changeState(state1);
-    verify(state).exit(any());
-    verify(state1).enter(any());
-    assertSame(state1, fsmComponent.getCurrentState());
-  }
+    @Test
+    void testChangeState() {
+        State<Object> state = (State<Object>) mock(State.class);
+        doNothing().when(state).exit(any());
 
-  @Test
-  void testRevertToPreviousState() {
-    State<Object> state = (State<Object>) mock(State.class);
-    doNothing().when(state).exit((Object) any());
-    State<Object> state1 = (State<Object>) mock(State.class);
-    doNothing().when(state1).enter((Object) any());
+        FsmComponent<Object> fsmComponent =
+                new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
+        fsmComponent.setCurrentState(state);
+        State<Object> state1 = (State<Object>) mock(State.class);
+        doNothing().when(state1).enter(any());
+        fsmComponent.changeState(state1);
+        verify(state).exit(any());
+        verify(state1).enter(any());
+        assertSame(state1, fsmComponent.getCurrentState());
+    }
 
-    FsmComponent<Object> fsmComponent =
-        new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
-    fsmComponent.setPreviousState(state1);
-    fsmComponent.setCurrentState(state);
-    fsmComponent.revertToPreviousState();
-    verify(state1).enter(any());
-    verify(state).exit(any());
-    assertSame(state1, fsmComponent.getCurrentState());
-  }
+    @Test
+    void testRevertToPreviousState() {
+        State<Object> state = (State<Object>) mock(State.class);
+        doNothing().when(state).exit(any());
+        State<Object> state1 = (State<Object>) mock(State.class);
+        doNothing().when(state1).enter(any());
 
-  @Test
-  void testIsInState() {
-    FsmComponent<Object> fsmComponent =
-        new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
-    fsmComponent.setCurrentState((State<Object>) mock(State.class));
-    assertTrue(fsmComponent.isInState((State<Object>) mock(State.class)));
-  }
+        FsmComponent<Object> fsmComponent =
+                new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
+        fsmComponent.setPreviousState(state1);
+        fsmComponent.setCurrentState(state);
+        fsmComponent.revertToPreviousState();
+        verify(state1).enter(any());
+        verify(state).exit(any());
+        assertSame(state1, fsmComponent.getCurrentState());
+    }
 
-  @Test
-  void testGetNameOfCurrentState() {
-    FsmComponent<Object> fsmComponent =
-        new FsmComponent<>(new MessageDispatcher(new EntityManager()), "Entity");
-    fsmComponent.setCurrentState((State<Object>) mock(State.class));
-    assertTrue(fsmComponent.getNameOfCurrentState().contains("State"));
-  }
+    @Test
+    void testIsInState() {
+        FsmComponent<Object> fsmComponent =
+                new FsmComponent<Object>(new MessageDispatcher(new EntityManager()), "Entity");
+        fsmComponent.setCurrentState((State<Object>) mock(State.class));
+        assertTrue(fsmComponent.isInState((State<Object>) mock(State.class)));
+    }
 
-  @Test
-  void testConstructor() {
-    MessageDispatcher messageDispatcher = new MessageDispatcher(new EntityManager());
-    FsmComponent<Object> actualFsmComponent = new FsmComponent<Object>(messageDispatcher, "Entity");
-    actualFsmComponent.setCurrentState(null);
-    actualFsmComponent.setGlobalState(null);
-    actualFsmComponent.setPreviousState(null);
-    assertNull(actualFsmComponent.getCurrentState());
-    assertSame(messageDispatcher, actualFsmComponent.getDispatcher());
-    assertNull(actualFsmComponent.getGlobalState());
-    assertNull(actualFsmComponent.getPreviousState());
-  }
+    @Test
+    void testGetNameOfCurrentState() {
+        FsmComponent<Object> fsmComponent =
+                new FsmComponent<>(new MessageDispatcher(new EntityManager()), "Entity");
+        fsmComponent.setCurrentState((State<Object>) mock(State.class));
+        assertTrue(fsmComponent.getNameOfCurrentState().contains("State"));
+    }
 
-  @Test
-  void testIsInStateFalseWithDifferentClasses() {
-    FsmComponent<Object> fsmComponent =
-        new FsmComponent<>(new MessageDispatcher(new EntityManager()), "Entity");
-    State<Object> stateA = new State<Object>() {
-      @Override
-      public void enter(Object entity) {}
-      @Override
-      public void execute(Object entity) {}
-      @Override
-      public void exit(Object entity) {}
-      @Override
-      public boolean onMessage(Object entity, Telegram msg) {
-        return false;
-      }
-    };
-    State<Object> stateB = new State<Object>() {
-      @Override
-      public void enter(Object entity) {}
-      @Override
-      public void execute(Object entity) {}
-      @Override
-      public void exit(Object entity) {}
-      @Override
-      public boolean onMessage(Object entity, Telegram msg) {
-        return false;
-      }
-    };
-    fsmComponent.setCurrentState(stateA);
-    assertFalse(fsmComponent.isInState(stateB));
-  }
+    @Test
+    void testConstructor() {
+        MessageDispatcher messageDispatcher = new MessageDispatcher(new EntityManager());
+        FsmComponent<Object> actualFsmComponent = new FsmComponent<Object>(messageDispatcher, "Entity");
+        actualFsmComponent.setCurrentState(null);
+        actualFsmComponent.setGlobalState(null);
+        actualFsmComponent.setPreviousState(null);
+        assertNull(actualFsmComponent.getCurrentState());
+        assertSame(messageDispatcher, actualFsmComponent.getDispatcher());
+        assertNull(actualFsmComponent.getGlobalState());
+        assertNull(actualFsmComponent.getPreviousState());
+    }
+
+    @Test
+    void testIsInStateFalseWithDifferentClasses() {
+        FsmComponent<Object> fsmComponent =
+                new FsmComponent<>(new MessageDispatcher(new EntityManager()), "Entity");
+        State<Object> stateA = new State<Object>() {
+            @Override
+            public void enter(Object entity) {
+            }
+
+            @Override
+            public void execute(Object entity) {
+            }
+
+            @Override
+            public void exit(Object entity) {
+            }
+
+            @Override
+            public boolean onMessage(Object entity, Telegram msg) {
+                return false;
+            }
+        };
+        State<Object> stateB = new State<Object>() {
+            @Override
+            public void enter(Object entity) {
+            }
+
+            @Override
+            public void execute(Object entity) {
+            }
+
+            @Override
+            public void exit(Object entity) {
+            }
+
+            @Override
+            public boolean onMessage(Object entity, Telegram msg) {
+                return false;
+            }
+        };
+        fsmComponent.setCurrentState(stateA);
+        assertFalse(fsmComponent.isInState(stateB));
+    }
 }
 

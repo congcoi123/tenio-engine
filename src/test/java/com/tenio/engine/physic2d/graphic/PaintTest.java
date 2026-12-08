@@ -24,6 +24,8 @@ THE SOFTWARE.
 
 package com.tenio.engine.physic2d.graphic;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -34,6 +36,7 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -41,6 +44,7 @@ class PaintTest {
 
   private Paint paint;
   private Graphics2D graphics;
+  private BufferedImage image;
 
   @BeforeEach
   void setUp() {
@@ -49,7 +53,16 @@ class PaintTest {
     paint.setPenColor(Color.BLACK);
     paint.setTextColor(Color.BLACK);
     paint.enableOpaqueText(false);
-    graphics = new BufferedImage(200, 200, BufferedImage.TYPE_INT_RGB).createGraphics();
+    image = new BufferedImage(200, 200, BufferedImage.TYPE_INT_RGB);
+    graphics = image.createGraphics();
+    graphics.setBackground(Color.WHITE);
+    graphics.clearRect(0, 0, image.getWidth(), image.getHeight());
+  }
+
+  @AfterEach
+  void tearDown() {
+    paint.startDrawing(null);
+    graphics.dispose();
   }
 
   @Test
@@ -60,19 +73,14 @@ class PaintTest {
 
   @Test
   void testGetFontHeightNullBrush() {
-    // brush is null by default before startDrawing is called
-    Paint freshPaint = Paint.getInstance();
-    // We need a fresh state where brush = null; we check via getFontHeight behavior
-    // Since paint is singleton, we cannot reset brush easily. Skip null-brush test here
-    // and rely on the condition path being covered via the non-null path below.
-    assertTrue(true); // placeholder: singleton brush cannot be reset to null externally
+    paint.startDrawing(null);
+    assertEquals(0, paint.getFontHeight());
   }
 
   @Test
   void testStartDrawingAndGetFontHeight() {
     paint.startDrawing(graphics);
-    int height = paint.getFontHeight();
-    assertTrue(height >= 0);
+    assertEquals(graphics.getFontMetrics().getHeight(), paint.getFontHeight());
   }
 
   @Test
@@ -80,6 +88,7 @@ class PaintTest {
     paint.startDrawing(graphics);
     paint.setTextColor(Color.RED);
     paint.drawTextAtPosition(10, 10, "hello");
+    assertTrue(containsColor(Color.RED, 10, 10, 80, 40));
   }
 
   @Test
@@ -87,26 +96,36 @@ class PaintTest {
     paint.startDrawing(graphics);
     paint.setTextColor(100, 150, 200);
     paint.drawTextAtPosition(10, 10, "hello");
+    assertTrue(containsColor(new Color(100, 150, 200), 10, 10, 80, 40));
   }
 
   @Test
   void testEnableOpaqueTextFalse() {
+    graphics.setBackground(Color.LIGHT_GRAY);
+    graphics.clearRect(0, 0, image.getWidth(), image.getHeight());
     paint.startDrawing(graphics);
     paint.enableOpaqueText(false);
     paint.drawTextAtPosition(10, 10, "hello");
+    assertTrue(containsColor(Color.BLACK, 10, 10, 80, 40));
+    assertFalse(containsColor(Color.WHITE, 10, 10, 80, 40));
   }
 
   @Test
   void testDrawTextAtPositionOpaqueTrue() {
+    graphics.setBackground(Color.LIGHT_GRAY);
+    graphics.clearRect(0, 0, image.getWidth(), image.getHeight());
     paint.startDrawing(graphics);
     paint.enableOpaqueText(true);
     paint.drawTextAtPosition(10, 10, "hello");
+    assertTrue(containsColor(Color.BLACK, 10, 10, 80, 40));
+    assertTrue(containsColor(Color.WHITE, 10, 10, 80, 40));
   }
 
   @Test
   void testDrawTextAtPositionFloat() {
     paint.startDrawing(graphics);
     paint.drawTextAtPosition(10.5f, 20.5f, "world");
+    assertTrue(containsColor(Color.BLACK, 10, 20, 80, 50));
   }
 
   @Test
@@ -115,6 +134,7 @@ class PaintTest {
     var pos = Vector2.newInstance();
     pos.set(15, 25);
     paint.drawTextAtPosition(pos, "test");
+    assertTrue(containsColor(Color.BLACK, 15, 25, 80, 55));
   }
 
   @Test
@@ -122,6 +142,7 @@ class PaintTest {
     paint.startDrawing(graphics);
     paint.setPenColor(Color.BLUE);
     paint.drawLine(0, 0, 10, 10);
+    assertEquals(Color.BLUE.getRGB(), image.getRGB(5, 5));
   }
 
   @Test
@@ -130,6 +151,7 @@ class PaintTest {
     paint.setBgColor(Color.GREEN);
     paint.drawCircle(100.0f, 100.0f, 20.0f);
     paint.setBgColor(null);
+    assertEquals(Color.GREEN.getRGB(), image.getRGB(100, 100));
   }
 
   @Test
@@ -138,6 +160,7 @@ class PaintTest {
     paint.setBgColor(Color.RED);
     paint.drawDot(50, 50, Color.RED);
     paint.setBgColor(null);
+    assertEquals(Color.RED.getRGB(), image.getRGB(50, 50));
   }
 
   @Test
@@ -148,18 +171,21 @@ class PaintTest {
     pos.set(30, 30);
     paint.drawDot(pos, Color.BLUE);
     paint.setBgColor(null);
+    assertEquals(Color.BLUE.getRGB(), image.getRGB(30, 30));
   }
 
   @Test
   void testDrawLineInt() {
     paint.startDrawing(graphics);
     paint.drawLine(0, 0, 100, 100);
+    assertEquals(Color.BLACK.getRGB(), image.getRGB(50, 50));
   }
 
   @Test
   void testDrawLineFloat() {
     paint.startDrawing(graphics);
     paint.drawLine(0.0f, 0.0f, 50.0f, 50.0f);
+    assertEquals(Color.BLACK.getRGB(), image.getRGB(25, 25));
   }
 
   @Test
@@ -170,6 +196,7 @@ class PaintTest {
     var to = Vector2.newInstance();
     to.set(100, 100);
     paint.drawLine(from, to);
+    assertEquals(Color.BLACK.getRGB(), image.getRGB(50, 50));
   }
 
   @Test
@@ -181,6 +208,7 @@ class PaintTest {
     points.add(v);
     // size < 2 — should be a no-op
     paint.drawPolyLine(points);
+    assertFalse(containsColor(Color.BLACK, 0, 0, image.getWidth(), image.getHeight()));
   }
 
   @Test
@@ -197,6 +225,7 @@ class PaintTest {
     points.add(v2);
     points.add(v3);
     paint.drawPolyLine(points);
+    assertEquals(Color.BLACK.getRGB(), image.getRGB(30, 30));
   }
 
   @Test
@@ -208,6 +237,8 @@ class PaintTest {
     var to = Vector2.newInstance();
     to.set(80, 80);
     paint.drawLineWithArrow(from, to, 10.0f);
+    assertEquals(Color.BLACK.getRGB(), image.getRGB(40, 40));
+    assertEquals(Color.WHITE.getRGB(), image.getRGB(76, 76));
   }
 
   @Test
@@ -220,6 +251,8 @@ class PaintTest {
     to.set(80, 80);
     paint.drawLineWithArrow(from, to, 10.0f);
     paint.setBgColor(null);
+    assertEquals(Color.BLACK.getRGB(), image.getRGB(40, 40));
+    assertTrue(containsColor(Color.CYAN, 72, 72, 80, 80));
   }
 
   @Test
@@ -228,12 +261,16 @@ class PaintTest {
     var pos = Vector2.newInstance();
     pos.set(100, 100);
     paint.drawCross(pos, 5);
+    assertEquals(Color.BLACK.getRGB(), image.getRGB(100, 100));
+    assertEquals(Color.WHITE.getRGB(), image.getRGB(100, 97));
   }
 
   @Test
   void testFillRect() {
     paint.startDrawing(graphics);
     paint.fillRect(Color.YELLOW, 10, 10, 50, 50);
+    assertEquals(Color.YELLOW.getRGB(), image.getRGB(20, 20));
+    assertEquals(Color.WHITE.getRGB(), image.getRGB(9, 20));
   }
 
   @Test
@@ -242,6 +279,8 @@ class PaintTest {
     paint.setBgColor(null);
     // left > right triggers swap
     paint.drawRect(100, 10, 10, 80);
+    assertEquals(Color.BLACK.getRGB(), image.getRGB(10, 45));
+    assertEquals(Color.BLACK.getRGB(), image.getRGB(100, 45));
   }
 
   @Test
@@ -250,12 +289,14 @@ class PaintTest {
     paint.setBgColor(Color.MAGENTA);
     paint.drawRect(10, 10, 100, 80);
     paint.setBgColor(null);
+    assertEquals(Color.MAGENTA.getRGB(), image.getRGB(50, 45));
   }
 
   @Test
   void testDrawRectFloat() {
     paint.startDrawing(graphics);
     paint.drawRect(10.0f, 10.0f, 100.0f, 80.0f);
+    assertEquals(Color.BLACK.getRGB(), image.getRGB(10, 45));
   }
 
   @Test
@@ -273,6 +314,8 @@ class PaintTest {
     points.add(v2);
     points.add(v3);
     paint.drawClosedShape(points);
+    assertEquals(Color.BLACK.getRGB(), image.getRGB(30, 10));
+    assertEquals(Color.WHITE.getRGB(), image.getRGB(30, 20));
   }
 
   @Test
@@ -291,6 +334,7 @@ class PaintTest {
     points.add(v3);
     paint.drawClosedShape(points);
     paint.setBgColor(null);
+    assertEquals(Color.ORANGE.getRGB(), image.getRGB(30, 20));
   }
 
   @Test
@@ -298,6 +342,8 @@ class PaintTest {
     paint.startDrawing(graphics);
     paint.setBgColor(null);
     paint.drawCircle(100.0f, 100.0f, 30.0f);
+    assertEquals(Color.BLACK.getRGB(), image.getRGB(70, 100));
+    assertEquals(Color.WHITE.getRGB(), image.getRGB(100, 100));
   }
 
   @Test
@@ -306,12 +352,14 @@ class PaintTest {
     paint.setBgColor(Color.PINK);
     paint.drawCircle(100.0f, 100.0f, 30.0f);
     paint.setBgColor(null);
+    assertEquals(Color.PINK.getRGB(), image.getRGB(100, 100));
   }
 
   @Test
   void testDrawCircleInt() {
     paint.startDrawing(graphics);
     paint.drawCircle(100, 100, 20.0f);
+    assertEquals(Color.BLACK.getRGB(), image.getRGB(80, 100));
   }
 
   @Test
@@ -320,5 +368,17 @@ class PaintTest {
     var pos = Vector2.newInstance();
     pos.set(80, 80);
     paint.drawCircle(pos, 25.0f);
+    assertEquals(Color.BLACK.getRGB(), image.getRGB(55, 80));
+  }
+
+  private boolean containsColor(Color color, int left, int top, int right, int bottom) {
+    for (int y = top; y < bottom; y++) {
+      for (int x = left; x < right; x++) {
+        if (image.getRGB(x, y) == color.getRGB()) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 }

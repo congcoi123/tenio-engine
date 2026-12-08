@@ -1,11 +1,36 @@
+/*
+The MIT License
+
+Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+
 package com.tenio.engine.physic2d.utility;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -18,11 +43,11 @@ import java.awt.image.BufferedImage;
 import org.junit.jupiter.api.Test;
 
 class CellSpacePartitionTest {
+
   @Test
   void testAddEntity() {
     CellSpacePartition<BaseGameEntity> cellSpacePartition =
-        new CellSpacePartition<BaseGameEntity>(10.0f, 10.0f, 1, 1,
-            3);
+        new CellSpacePartition<BaseGameEntity>(10.0f, 10.0f, 1, 1, 3);
     BaseGameEntity baseGameEntity = mock(BaseGameEntity.class);
     when(baseGameEntity.getPosition()).thenReturn(Vector2.newInstance());
     cellSpacePartition.addEntity(baseGameEntity);
@@ -32,8 +57,7 @@ class CellSpacePartitionTest {
   @Test
   void testUpdateEntity() {
     CellSpacePartition<BaseGameEntity> cellSpacePartition =
-        new CellSpacePartition<BaseGameEntity>(10.0f, 10.0f, 1, 1,
-            3);
+        new CellSpacePartition<BaseGameEntity>(10.0f, 10.0f, 1, 1, 3);
     BaseGameEntity baseGameEntity = mock(BaseGameEntity.class);
     when(baseGameEntity.getPosition()).thenReturn(Vector2.newInstance());
     cellSpacePartition.updateEntity(baseGameEntity, Vector2.newInstance());
@@ -42,15 +66,15 @@ class CellSpacePartitionTest {
 
   @Test
   void testUpdateEntity2() {
-    assertThrows(IllegalArgumentException.class,
+    assertThrows(
+        IllegalArgumentException.class,
         () -> new CellSpacePartition<BaseGameEntity>(10.0f, 10.0f, 0, 1, 3));
   }
 
   @Test
   void testUpdateEntity3() {
     CellSpacePartition<BaseGameEntity> cellSpacePartition =
-        new CellSpacePartition<BaseGameEntity>(10.0f, 10.0f, 4, 1,
-            3);
+        new CellSpacePartition<BaseGameEntity>(10.0f, 10.0f, 4, 1, 3);
     Vector2 newInstanceResult = Vector2.newInstance();
     newInstanceResult.add(10.0f, 10.0f);
     BaseGameEntity baseGameEntity = mock(BaseGameEntity.class);
@@ -62,8 +86,7 @@ class CellSpacePartitionTest {
   @Test
   void testCalculateNeighbors() {
     CellSpacePartition<BaseGameEntity> cellSpacePartition =
-        new CellSpacePartition<BaseGameEntity>(10.0f, 10.0f, 1, 1,
-            3);
+        new CellSpacePartition<BaseGameEntity>(10.0f, 10.0f, 1, 1, 3);
     cellSpacePartition.calculateNeighbors(Vector2.newInstance(), 10.0f);
     assertNull(cellSpacePartition.getFrontOfNeighbor());
   }
@@ -71,35 +94,37 @@ class CellSpacePartitionTest {
   @Test
   void testCalculateNeighbors2() {
     CellSpacePartition<BaseGameEntity> cellSpacePartition =
-        new CellSpacePartition<BaseGameEntity>(10.0f, 10.0f, 1, 1,
-            3);
-    assertThrows(IllegalArgumentException.class,
+        new CellSpacePartition<BaseGameEntity>(10.0f, 10.0f, 1, 1, 3);
+    assertThrows(
+        IllegalArgumentException.class,
         () -> cellSpacePartition.calculateNeighbors(Vector2.newInstance(), -10.0f));
   }
 
   @Test
   void testCalculateNeighbors3() {
-    assertThrows(IllegalArgumentException.class,
+    assertThrows(
+        IllegalArgumentException.class,
         () -> new CellSpacePartition<BaseGameEntity>(10.0f, 0.0f, 1, 1, 3));
   }
 
   @Test
   void testCalculateNeighbors4() {
-    assertThrows(IllegalArgumentException.class,
+    assertThrows(
+        IllegalArgumentException.class,
         () -> new CellSpacePartition<BaseGameEntity>(10.0f, Float.NaN, 1, 1, 3));
   }
 
   @Test
   void testCalculateNeighbors5() {
-    assertThrows(IllegalArgumentException.class,
+    assertThrows(
+        IllegalArgumentException.class,
         () -> new CellSpacePartition<BaseGameEntity>(0.0f, Float.NaN, 1, 1, 3));
   }
 
   @Test
   void testGetFrontOfNeighbor() {
     CellSpacePartition<BaseGameEntity> cellSpacePartition =
-        new CellSpacePartition<BaseGameEntity>(10.0f, 10.0f, 1, 1,
-            3);
+        new CellSpacePartition<BaseGameEntity>(10.0f, 10.0f, 1, 1, 3);
     assertNull(cellSpacePartition.getFrontOfNeighbor());
     assertNull(cellSpacePartition.getNextOfNeighbor());
   }
@@ -116,19 +141,32 @@ class CellSpacePartitionTest {
 
   @Test
   void testClearCells() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by clearCells()
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
-
-    (new CellSpacePartition<BaseGameEntity>(10.0f, 10.0f, 1, 1, 3)).clearCells();
+    var partition = new CellSpacePartition<BaseGameEntity>(10f, 10f, 2, 2, 3);
+    var first = mock(BaseGameEntity.class);
+    var second = mock(BaseGameEntity.class);
+    var origin = Vector2.valueOf(1f, 1f);
+    var opposite = Vector2.valueOf(9f, 9f);
+    when(first.getPosition()).thenReturn(origin);
+    when(second.getPosition()).thenReturn(opposite);
+    partition.addEntity(first);
+    partition.addEntity(second);
+    partition.calculateNeighbors(origin, 2f);
+    assertSame(first, partition.getFrontOfNeighbor());
+    partition.calculateNeighbors(opposite, 2f);
+    assertSame(second, partition.getFrontOfNeighbor());
+    partition.clearCells();
+    partition.calculateNeighbors(origin, 20f);
+    assertNull(partition.getFrontOfNeighbor());
+    assertTrue(partition.isEndOfNeighbors());
+    partition.addEntity(second);
+    partition.calculateNeighbors(opposite, 2f);
+    assertSame(second, partition.getFrontOfNeighbor());
   }
 
   @Test
   void testRender() {
-    assertThrows(IllegalArgumentException.class,
+    assertThrows(
+        IllegalArgumentException.class,
         () -> new CellSpacePartition<BaseGameEntity>(10.0f, 10.0f, 0, 1, 3));
   }
 
@@ -193,5 +231,27 @@ class CellSpacePartitionTest {
     paint.startDrawing(g);
     assertDoesNotThrow(() -> csp.render(paint));
   }
-}
 
+  @Test
+  void findsOutsideEntitiesInEdgeCellsAndInvalidatesPreviouslyReadNeighbors() {
+    var partition = new CellSpacePartition<BaseGameEntity>(10, 10, 2, 2, 2);
+    var first = mock(BaseGameEntity.class);
+    var second = mock(BaseGameEntity.class);
+    when(first.getPosition()).thenReturn(Vector2.valueOf(-4, 5));
+    when(second.getPosition()).thenReturn(Vector2.valueOf(-4.5f, 5));
+    partition.addEntity(first);
+    partition.addEntity(second);
+
+    var query = Vector2.valueOf(-4, 5);
+    partition.calculateNeighbors(query, 1);
+    assertSame(first, partition.getFrontOfNeighbor());
+    partition.calculateNeighbors(query, 1);
+    assertNull(partition.getNextOfNeighbor());
+
+    assertSame(first, partition.getFrontOfNeighbor());
+    partition.clearCells();
+    assertNull(partition.getNextOfNeighbor());
+    assertNull(partition.getFrontOfNeighbor());
+  }
+
+}

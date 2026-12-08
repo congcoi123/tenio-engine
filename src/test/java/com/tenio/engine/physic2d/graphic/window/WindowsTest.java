@@ -1,8 +1,34 @@
+/*
+The MIT License
+
+Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+
 package com.tenio.engine.physic2d.graphic.window;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.awt.Point;
+import javax.swing.ImageIcon;
 import org.junit.jupiter.api.Test;
 
 class WindowsTest {
@@ -16,14 +42,9 @@ class WindowsTest {
 
   @Test
   void testLoadIcon() {
-    // TODO: This test is incomplete.
-    //   Reason: R004 No meaningful assertions found.
-    //   Diffblue Cover was unable to create an assertion.
-    //   Make sure that fields modified by loadIcon(String)
-    //   have package-private, protected, or public getters.
-    //   See https://diff.blue/R004 to resolve this issue.
-
-    Windows.loadIcon("");
+    var icon = new ImageIcon(Windows.loadIcon("/fixtures/engine-icon.png"));
+    assertEquals(2, icon.getIconWidth());
+    assertEquals(3, icon.getIconHeight());
   }
 
   @Test
@@ -31,7 +52,8 @@ class WindowsTest {
     Windows.P2Point actualP2Point = new Windows.P2Point();
     assertEquals(0, actualP2Point.y);
     assertEquals(0.0, actualP2Point.getX());
-    assertEquals("com.tenio.engine.physic2d.graphic.window.Windows$P2Point[x=0,y=0]",
+    assertEquals(
+        "com.tenio.engine.physic2d.graphic.window.Windows$P2Point[x=0,y=0]",
         actualP2Point.toString());
     assertEquals(0, actualP2Point.x);
     assertEquals(0.0, actualP2Point.getY());
@@ -130,7 +152,8 @@ class WindowsTest {
 
     assertEquals(3, actualP2Point.y);
     assertEquals(2.0, actualP2Point.getX());
-    assertEquals("com.tenio.engine.physic2d.graphic.window.Windows$P2Point[x=2,y=3]",
+    assertEquals(
+        "com.tenio.engine.physic2d.graphic.window.Windows$P2Point[x=2,y=3]",
         actualP2Point.toString());
     assertEquals(2, actualP2Point.x);
     assertEquals(3.0, actualP2Point.getY());
@@ -232,7 +255,8 @@ class WindowsTest {
     assertEquals(point, location);
     assertEquals(3, actualP2Point.y);
     assertEquals(2.0, actualP2Point.getX());
-    assertEquals("com.tenio.engine.physic2d.graphic.window.Windows$P2Point[x=2,y=3]",
+    assertEquals(
+        "com.tenio.engine.physic2d.graphic.window.Windows$P2Point[x=2,y=3]",
         actualP2Point.toString());
     assertEquals(2, actualP2Point.x);
     assertEquals(3.0, actualP2Point.getY());
@@ -390,5 +414,9 @@ class WindowsTest {
     assertEquals(3, location11.y);
     assertEquals(2, location11.x);
   }
-}
 
+  @Test
+  void testLoadMissingIcon() {
+    assertThrows(NullPointerException.class, () -> Windows.loadIcon("/fixtures/missing-icon.png"));
+  }
+}
