@@ -28,7 +28,6 @@ import com.tenio.common.utility.MathUtility;
 import com.tenio.engine.physic2d.graphic.Paint;
 import com.tenio.engine.physic2d.graphic.Renderable;
 import com.tenio.engine.physic2d.math.Vector2;
-import com.tenio.engine.physic2d.utility.Transformation;
 import java.awt.Color;
 import java.util.LinkedList;
 import java.util.List;
@@ -105,7 +104,7 @@ public final class Path implements Renderable {
   }
 
   /**
-   * Create a new random path.
+   * Creates a random radial path inside the supplied bounds.
    *
    * @param numWaypoints the number of waypoints
    * @param minX         min x
@@ -119,7 +118,8 @@ public final class Path implements Renderable {
     if (numWaypoints < 0) {
       throw new IllegalArgumentException("numWaypoints must be non-negative");
     }
-    if (maxX < minX || maxY < minY) {
+    if (!Float.isFinite(minX) || !Float.isFinite(minY)
+        || !Float.isFinite(maxX) || !Float.isFinite(maxY) || maxX < minX || maxY < minY) {
       throw new IllegalArgumentException("Invalid path bounds");
     }
     wayPoints.clear();
@@ -130,22 +130,18 @@ public final class Path implements Renderable {
       return List.of();
     }
 
-    float midX = (maxX + minX) / 2;
-    float midY = (maxY + minY) / 2;
-
-    float smaller = MathUtility.minOf(midX, midY);
-
-    float spacing = MathUtility.TWO_PI / numWaypoints;
+    double halfWidth = ((double) maxX - minX) / 2;
+    double halfHeight = ((double) maxY - minY) / 2;
+    double midX = minX + halfWidth;
+    double midY = minY + halfHeight;
+    double spacing = 2 * Math.PI / numWaypoints;
 
     for (int i = 0; i < numWaypoints; ++i) {
-      float radialDist = MathUtility.randInRange(smaller * 0.2f, smaller);
-
-      var temp = Transformation.vec2dRotateAroundOrigin(radialDist, 0, i * spacing);
-
-      temp.x += midX;
-      temp.y += midY;
-
-      wayPoints.add(temp);
+      float radialFraction = MathUtility.randInRange(0.2f, 1);
+      double angle = i * (double) spacing;
+      float x = (float) (midX + halfWidth * radialFraction * Math.cos(angle));
+      float y = (float) (midY + halfHeight * radialFraction * Math.sin(angle));
+      wayPoints.add(Vector2.valueOf(x, y));
     }
 
     currWayPoints = wayPoints.listIterator();

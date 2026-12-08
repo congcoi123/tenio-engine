@@ -62,13 +62,14 @@ public abstract class BaseGameEntity extends AbstractEntity {
    * This object's bounding radius.
    */
   private float boundingRadius;
+  private double unscaledBoundingRadius;
 
   protected BaseGameEntity() {
     boundingRadius = 0;
     positionX = 0;
     positionY = 0;
-    scaleX = 0;
-    scaleY = 0;
+    scaleX = 1;
+    scaleY = 1;
     type = DEFAULT_ENTITY_TYPE;
     tag = false;
   }
@@ -76,8 +77,6 @@ public abstract class BaseGameEntity extends AbstractEntity {
   protected BaseGameEntity(int type) {
     this();
     this.type = type;
-    scaleX = 1;
-    scaleY = 1;
   }
 
   protected BaseGameEntity(int type, float positionX, float positionY, float radius) {
@@ -86,6 +85,7 @@ public abstract class BaseGameEntity extends AbstractEntity {
     this.positionX = positionX;
     this.positionY = positionY;
     boundingRadius = radius;
+    unscaledBoundingRadius = radius;
   }
 
   public float getPositionX() {
@@ -131,9 +131,7 @@ public abstract class BaseGameEntity extends AbstractEntity {
    * @param value the new value
    */
   public void setScale(float value) {
-    boundingRadius *= (value / MathUtility.maxOf(scaleX, scaleY));
-    scaleX = value;
-    scaleY = value;
+    setScale(value, value);
   }
 
   /**
@@ -143,7 +141,7 @@ public abstract class BaseGameEntity extends AbstractEntity {
    * @param y in height
    */
   public void setScale(float x, float y) {
-    boundingRadius *= MathUtility.maxOf(x, y) / MathUtility.maxOf(scaleX, scaleY);
+    boundingRadius = (float) (unscaledBoundingRadius * MathUtility.maxOf(x, y));
     scaleX = x;
     scaleY = y;
   }
@@ -152,8 +150,15 @@ public abstract class BaseGameEntity extends AbstractEntity {
     return boundingRadius;
   }
 
+  /**
+   * Sets the current bounding radius and uses it as the unscaled radius if the scale is zero.
+   *
+   * @param radius the bounding radius
+   */
   public void setBoundingRadius(float radius) {
     boundingRadius = radius;
+    float scaleFactor = MathUtility.maxOf(scaleX, scaleY);
+    unscaledBoundingRadius = scaleFactor == 0 ? radius : (double) radius / scaleFactor;
   }
 
   public boolean isTagged() {

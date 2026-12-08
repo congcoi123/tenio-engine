@@ -78,7 +78,7 @@ class GeometryTest {
     void testGetDistanceRayCircleIntersect() {
         Vector2 rayOrigin = Vector2.newInstance();
         Vector2 rayHeading = Vector2.newInstance();
-        assertEquals(-10.0f,
+        assertEquals(-1.0f,
                 Geometry.getDistanceRayCircleIntersect(rayOrigin, rayHeading, Vector2.newInstance(),
                         10.0f));
     }
@@ -712,5 +712,35 @@ class GeometryTest {
         var intersection = Vector2.newInstance();
         assertTrue(Geometry.isSegmentCircleClosestIntersectPoint(a, b, c, 1.0f, intersection));
     }
+
+    @Test
+    void rayCircleUsesForwardDistanceAndAcceptsNonUnitHeadings() {
+        var origin = Vector2.newInstance();
+        var heading = Vector2.valueOf(4, 0);
+        assertEquals(3f, Geometry.getDistanceRayCircleIntersect(origin, heading,
+                Vector2.valueOf(5, 0), 2));
+        assertEquals(2f, Geometry.getDistanceRayCircleIntersect(origin, heading, origin, 2));
+        assertFalse(Geometry.isRayCircleIntersect(origin, heading, Vector2.valueOf(-5, 0), 2));
+        assertFalse(Geometry.isRayCircleIntersect(origin, origin, origin, 2));
+    }
+
+    @Test
+    void segmentCircleAcceptsBoundaryHitsAndRejectsRootsBeyondTheSegment() {
+        var start = Vector2.newInstance();
+        var end = Vector2.valueOf(2, 0);
+        var hit = Vector2.valueOf(9, 9);
+        assertFalse(Geometry.isSegmentCircleClosestIntersectPoint(start, end, start, 3, hit));
+        assertEquals(9f, hit.x);
+        assertEquals(9f, hit.y);
+        assertTrue(Geometry.isSegmentCircleClosestIntersectPoint(start, end,
+                Vector2.valueOf(2, 1), 1, hit));
+        assertEquals(2f, hit.x);
+        assertEquals(0f, hit.y);
+        assertTrue(Geometry.isSegmentCircleClosestIntersectPoint(start, start,
+                Vector2.valueOf(0, 1), 1, hit));
+        assertEquals(0f, hit.x);
+        assertEquals(0f, hit.y);
+    }
+
 }
 

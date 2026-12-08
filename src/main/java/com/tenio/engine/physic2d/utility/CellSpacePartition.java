@@ -25,7 +25,6 @@ THE SOFTWARE.
 package com.tenio.engine.physic2d.utility;
 
 import com.tenio.engine.physic2d.common.BaseGameEntity;
-import com.tenio.engine.physic2d.common.InvertedAabbBox2D;
 import com.tenio.engine.physic2d.graphic.Paint;
 import com.tenio.engine.physic2d.graphic.Renderable;
 import com.tenio.engine.physic2d.math.Vector2;
@@ -35,24 +34,16 @@ import java.util.List;
 import java.util.ListIterator;
 
 /**
- * This class is used to divide a 2D space into a grid of cells each of which
- * may contain a number of entities. Once created and initialized with entities,
- * fast proximity queries can be made by calling the CalculateNeighbors method
- * with a position and proximity radius.
- * <br>
- * If an entity is capable of moving, and therefore capable of moving between
- * cells, the Update method should be called each update-cycle to synchronize
- * the entity and the cell space it occupies
+ * Divides a 2D space into a grid for proximity queries.
+ *
+ * <p>Call {@link #updateEntity(BaseGameEntity, Vector2)} when an entity moves.
+ * Positions outside the grid use the nearest edge cell. Instances have mutable query
+ * state and must be confined to one thread or externally synchronized.
  *
  * @param <T> the game entity template
  * @author sallyx (<a href="https://www.sallyx.org/sally/en/game-ai/">https://www.sallyx.org/sally/en/game-ai/</a>)
  */
 public class CellSpacePartition<T extends BaseGameEntity> implements Renderable {
-
-    /**
-     * Only for temporary calculations.
-     */
-    private final InvertedAabbBox2D aabbBox2D = InvertedAabbBox2D.newInstance();
 
     /**
      * The required amount of cells in the space.
@@ -119,9 +110,13 @@ public class CellSpacePartition<T extends BaseGameEntity> implements Renderable 
      * @return the index
      */
     private int getIndexByPosition(Vector2 position) {
-        int x = Math.clamp((int) (numCellsX * position.x / spaceWidth), 0, numCellsX - 1);
-        int y = Math.clamp((int) (numCellsY * position.y / spaceHeight), 0, numCellsY - 1);
+        int x = cellCoordinate(position.x, spaceWidth, numCellsX);
+        int y = cellCoordinate(position.y, spaceHeight, numCellsY);
         return y * numCellsX + x;
+    }
+
+    private static int cellCoordinate(double position, float size, int cells) {
+        return Math.clamp((int) (position * cells / size), 0, cells - 1);
     }
 
     /**
@@ -177,41 +172,23 @@ public class CellSpacePartition<T extends BaseGameEntity> implements Renderable 
             throw new IllegalArgumentException("queryRadius must be finite and non-negative");
         }
         neighbors.clear();
+        currNeighbor = null;
 
-        // create the query box that is the bounding box of the target's query area
-        var temp = Vector2.newInstance().set(targetPos).sub(queryRadius, queryRadius);
-        aabbBox2D.setLeft(temp.x);
-        aabbBox2D.setTop(temp.y);
-        temp.set(targetPos).add(queryRadius, queryRadius);
-        aabbBox2D.setRight(temp.x);
-        aabbBox2D.setBottom(temp.y);
-
-        // iterate through each cell and test to see if its bounding box overlaps
-        // with the query box. If it does, and it also contains entities then
-        // make further proximity tests.
-        int minX = Math.clamp((int) (numCellsX * (targetPos.x - queryRadius) / spaceWidth),
-                0, numCellsX - 1);
-        int maxX = Math.clamp((int) (numCellsX * (targetPos.x + queryRadius) / spaceWidth),
-                0, numCellsX - 1);
-        int minY = Math.clamp((int) (numCellsY * (targetPos.y - queryRadius) / spaceHeight),
-                0, numCellsY - 1);
-        int maxY = Math.clamp((int) (numCellsY * (targetPos.y + queryRadius) / spaceHeight),
-                0, numCellsY - 1);
+        double targetX = targetPos.x;
+        double targetY = targetPos.y;
+        int minX = cellCoordinate(targetX - queryRadius, spaceWidth, numCellsX);
+        int maxX = cellCoordinate(targetX + queryRadius, spaceWidth, numCellsX);
+        int minY = cellCoordinate(targetY - queryRadius, spaceHeight, numCellsY);
+        int maxY = cellCoordinate(targetY + queryRadius, spaceHeight, numCellsY);
+        double radiusSquared = (double) queryRadius * queryRadius;
         for (int y = minY; y <= maxY; y++) {
             for (int x = minX; x <= maxX; x++) {
-                var curCell = cells.get(y * numCellsX + x);
-                // test to see if this cell contains members and if it overlaps the
-                // query box
-                if (curCell.bbox.isOverlappedWith(aabbBox2D) && !curCell.members.isEmpty()) {
-
-                    // add any entities found within query radius to the neighbor list
-                    var it = curCell.members.listIterator();
-                    while (it.hasNext()) {
-                        T ent = it.next();
-                        if (temp.set(ent.getPosition()).getDistanceSqrValue(targetPos)
-                                < queryRadius * queryRadius) {
-                            neighbors.add(ent);
-                        }
+                for (T entity : cells.get(y * numCellsX + x).members) {
+                    var position = entity.getPosition();
+                    double dx = (double) position.x - targetX;
+                    double dy = (double) position.y - targetY;
+                    if (dx * dx + dy * dy < radiusSquared) {
+                        neighbors.add(entity);
                     }
                 }
             }
@@ -256,6 +233,8 @@ public class CellSpacePartition<T extends BaseGameEntity> implements Renderable 
      * Clears the cells of all entities.
      */
     public void clearCells() {
+        neighbors.clear();
+        currNeighbor = null;
         var it = cells.listIterator();
         while (it.hasNext()) {
             it.next().members.clear();

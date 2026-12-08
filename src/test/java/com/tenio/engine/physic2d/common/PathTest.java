@@ -252,4 +252,18 @@ class PathTest {
     assertTrue(path.isEndOfWayPoints());
     assertNotSame(vector2List, path.getWayPoints());
   }
+
+  @Test
+  void randomPathStaysInsideTranslatedAndDegenerateBounds() {
+    var path = new Path();
+    for (Vector2 point : path.createRandomPath(64, -120, 40, -110, 75)) {
+      assertTrue(point.x >= -120 && point.x <= -110);
+      assertTrue(point.y >= 40 && point.y <= 75);
+    }
+    for (Vector2 point : path.createRandomPath(8, -5, 20, -5, 20)) {
+      assertEquals(-5f, point.x);
+      assertEquals(20f, point.y);
+    }
+  }
+
 }

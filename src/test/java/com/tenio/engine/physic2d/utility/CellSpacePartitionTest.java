@@ -231,4 +231,27 @@ class CellSpacePartitionTest {
     paint.startDrawing(g);
     assertDoesNotThrow(() -> csp.render(paint));
   }
+
+  @Test
+  void findsOutsideEntitiesInEdgeCellsAndInvalidatesPreviouslyReadNeighbors() {
+    var partition = new CellSpacePartition<BaseGameEntity>(10, 10, 2, 2, 2);
+    var first = mock(BaseGameEntity.class);
+    var second = mock(BaseGameEntity.class);
+    when(first.getPosition()).thenReturn(Vector2.valueOf(-4, 5));
+    when(second.getPosition()).thenReturn(Vector2.valueOf(-4.5f, 5));
+    partition.addEntity(first);
+    partition.addEntity(second);
+
+    var query = Vector2.valueOf(-4, 5);
+    partition.calculateNeighbors(query, 1);
+    assertSame(first, partition.getFrontOfNeighbor());
+    partition.calculateNeighbors(query, 1);
+    assertNull(partition.getNextOfNeighbor());
+
+    assertSame(first, partition.getFrontOfNeighbor());
+    partition.clearCells();
+    assertNull(partition.getNextOfNeighbor());
+    assertNull(partition.getFrontOfNeighbor());
+  }
+
 }

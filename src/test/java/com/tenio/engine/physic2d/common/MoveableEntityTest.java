@@ -338,9 +338,16 @@ class MoveableEntityTest {
 
     @Test
     void testGetBoundingRadius() {
-        // bounding radius is scaled during construction (initial scale 0 causes Infinity or a real value)
-        float radius = entity.getBoundingRadius();
-        assertTrue(radius >= 0 || Float.isInfinite(radius));
+        assertEquals(5f, entity.getBoundingRadius());
+        entity.setScale(2f, 3f);
+        assertEquals(15f, entity.getBoundingRadius());
+        entity.setScale(0f);
+        assertEquals(0f, entity.getBoundingRadius());
+        entity.setScale(2f);
+        assertEquals(10f, entity.getBoundingRadius());
+        entity.setBoundingRadius(12f);
+        entity.setScale(1f);
+        assertEquals(6f, entity.getBoundingRadius());
     }
 
     @Test

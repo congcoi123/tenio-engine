@@ -83,37 +83,32 @@ public final class Geometry {
     }
 
     /**
-     * Retrieves the distance ray circle intersection.
+     * Returns the distance to the first circle boundary hit along a forward ray.
      *
      * @param rayOrigin    the ray origin
-     * @param rayHeading   the ray heading
+     * @param rayHeading   the ray direction, which may be non-unit
      * @param circleOrigin the circle origin
      * @param radius       the radius
-     * @return the distance ray circle intersection
+     * @return the distance in world units, or -1 if there is no hit or direction
      */
     public static float getDistanceRayCircleIntersect(Vector2 rayOrigin, Vector2 rayHeading,
                                                       Vector2 circleOrigin,
                                                       float radius) {
-        var temp = Vector2.newInstance().set(circleOrigin).sub(rayOrigin);
-
-        float length = temp.getLength();
-        float v = temp.getDotProductValue(rayHeading);
-        float d = radius * radius - (length * length - v * v);
-
-        // If there was no intersection, return -1
-        if (d < 0) {
+        validateRadii(radius, radius);
+        double length = Math.hypot(rayHeading.x, rayHeading.y);
+        if (!(length > 0) || !Double.isFinite(length)) {
             return -1;
         }
-
-        // Return the distance to the [first] intersecting point
-        return (float) (v - Math.sqrt(d));
+        double distance = firstCircleHit(rayOrigin, rayHeading.x / length, rayHeading.y / length,
+                circleOrigin, radius);
+        return (float) distance;
     }
 
     /**
      * Check if the ray intersect with the circle.
      *
      * @param rayOrigin    the ray origin
-     * @param rayHeading   the ray heading
+     * @param rayHeading   the ray direction, which may be non-unit
      * @param circleOrigin the circle origin
      * @param radius       the circle's radius
      * @return <b>true</b> if intersected, <b>false</b> otherwise
@@ -121,14 +116,7 @@ public final class Geometry {
     public static boolean isRayCircleIntersect(Vector2 rayOrigin, Vector2 rayHeading,
                                                Vector2 circleOrigin,
                                                float radius) {
-        var temp = Vector2.newInstance().set(circleOrigin).sub(rayOrigin);
-
-        float length = temp.getLength();
-        float v = temp.getDotProductValue(rayHeading);
-        float d = radius * radius - (length * length - v * v);
-
-        // If there was no intersection: d < 0
-        return !(d < 0);
+        return getDistanceRayCircleIntersect(rayOrigin, rayHeading, circleOrigin, radius) >= 0;
     }
 
     /**
@@ -582,62 +570,62 @@ public final class Geometry {
     }
 
     /**
-     * Given a line segment AB and a circle position and radius, This function determines if there
-     * is an intersection and stores the position of the closest intersection in the reference
-     * IntersectionPoint returns false if no intersection point is found.
+     * Finds the first circle boundary hit along AB, including tangency and endpoints.
+     * A zero-length segment hits only if its point lies on the boundary. The output is
+     * unchanged when the segment does not hit.
      *
      * @param vectorA           vector A
      * @param vectorB           vector B
      * @param vectorC           circle origin
      * @param radius            circle radius
-     * @param intersectionPoint intersection point
-     * @return <b>true</b> or <b>false</b>
+     * @param intersectionPoint destination for the first intersection point
+     * @return whether the segment hits the circle boundary
      */
     public static boolean isSegmentCircleClosestIntersectPoint(Vector2 vectorA, Vector2 vectorB,
                                                                Vector2 vectorC,
                                                                float radius,
                                                                Vector2 intersectionPoint) {
-        var temp1 = Vector2.newInstance().set(vectorB).sub(vectorA).normalize();
-        var temp2 = Vector2.newInstance().set(temp1).perpendicular();
-
-        // move the circle into the local space defined by the vector vectorB-vectorA with origin at
-        // vectorA
-        var localPos = Transformation.pointToLocalSpace(vectorC, temp1, temp2, vectorA);
-
-        boolean ipFound = false;
-
-        // if the local position + the radius is negative then the circle lays behind
-        // point vectorA so there is no intersection possible. If the local x pos minus the
-        // radius is greater than length vectorA-vectorB then the circle cannot intersect the
-        // line segment
-        if ((localPos.x + radius >= 0)
-                &&
-                ((localPos.x - radius) * (localPos.x - radius)
-                        <= temp2.set(vectorB).getDistanceSqrValue(vectorA))) {
-            // if the distance from the x-axis to the object's position is less
-            // than its radius then there is a potential intersection.
-            if (Math.abs(localPos.y) < radius) {
-                // now to do a line/circle intersection test. The center of the
-                // circle is represented by vectorA, vectorB. The intersection points are
-                // given by the formulae x = vectorA +/-sqrt(r^2-vectorB^2), y=0. We only
-                // need to look at the smallest positive value of x.
-                float a = localPos.x;
-                float b = localPos.y;
-
-                double sqrt = Math.sqrt(radius * radius - b * b);
-                float ip = (float) (a - sqrt);
-
-                if (ip <= 0) {
-                    ip = (float) (a + sqrt);
-                }
-
-                ipFound = true;
-
-                intersectionPoint.set(temp1.mul(ip).add(vectorA));
+        validateRadii(radius, radius);
+        double dx = (double) vectorB.x - vectorA.x;
+        double dy = (double) vectorB.y - vectorA.y;
+        double length = Math.hypot(dx, dy);
+        if (length == 0) {
+            double offsetX = (double) vectorA.x - vectorC.x;
+            double offsetY = (double) vectorA.y - vectorC.y;
+            if (offsetX * offsetX + offsetY * offsetY != (double) radius * radius) {
+                return false;
             }
+            intersectionPoint.set(vectorA);
+            return true;
         }
 
-        return ipFound;
+        double distance = firstCircleHit(vectorA, dx / length, dy / length, vectorC, radius);
+        if (!(distance >= 0 && distance <= length)) {
+            return false;
+        }
+        intersectionPoint.set((float) (vectorA.x + dx * (distance / length)),
+                (float) (vectorA.y + dy * (distance / length)));
+        return true;
+    }
+
+    private static double firstCircleHit(Vector2 origin, double directionX, double directionY,
+                                         Vector2 center, float radius) {
+        double offsetX = (double) center.x - origin.x;
+        double offsetY = (double) center.y - origin.y;
+        double perpendicular = offsetX * directionY - offsetY * directionX;
+        double discriminant = (double) radius * radius - perpendicular * perpendicular;
+        if (!(discriminant >= 0)) {
+            return -1;
+        }
+
+        double projection = offsetX * directionX + offsetY * directionY;
+        double halfChord = Math.sqrt(discriminant);
+        double near = projection - halfChord;
+        double far = projection + halfChord;
+        if (near >= 0) {
+            return near;
+        }
+        return far >= 0 ? far : -1;
     }
 
     // Returns true if the point p is not inside the region defined by top left and
