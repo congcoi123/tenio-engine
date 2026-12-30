@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Unreleased
+
+- Require an exact, non-null owner when releasing an attached pooled component.
+
 ## 0.0.1 2021-10-14 Feature release
 **Initial release**
 - Entity Component System mechanism  

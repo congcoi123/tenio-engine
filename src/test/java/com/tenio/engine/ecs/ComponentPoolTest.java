@@ -33,7 +33,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.tenio.common.constant.CommonConstant;
 import com.tenio.common.exception.NullElementPoolException;
-import com.tenio.common.pool.ElementPool;
 import com.tenio.engine.ecs.basis.Component;
 import com.tenio.engine.ecs.model.component.View;
 import com.tenio.engine.ecs.pool.ComponentPool;
@@ -51,7 +50,7 @@ class ComponentPoolTest {
         }
     }
 
-    private ElementPool<Component> componentPool;
+    private ComponentPool componentPool;
 
     @BeforeEach
     public void initialize() {
@@ -82,6 +81,18 @@ class ComponentPoolTest {
     public void repayAfterGetShouldSucceed() {
         Component component = componentPool.get();
         assertDoesNotThrow(() -> componentPool.repay(component));
+    }
+
+    @Test
+    void releaseRequiresAnExactAttachedOwner() {
+        var component = componentPool.get();
+        assertThrows(NullPointerException.class, () -> componentPool.release(component, null));
+        assertTrue(componentPool.isBorrowed(component));
+
+        var owner = new Object();
+        componentPool.claim(component, owner);
+        componentPool.release(component, owner);
+        assertThrows(IllegalStateException.class, () -> componentPool.release(component, owner));
     }
 
     @Test

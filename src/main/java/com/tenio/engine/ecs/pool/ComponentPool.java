@@ -139,9 +139,11 @@ public final class ComponentPool extends SystemLogger implements ElementPool<Com
      *
      * @param element previously attached component
      * @param owner entity removing the component
+     * @throws NullPointerException if either argument is null
      * @since 1.1.0
      */
     public synchronized void release(Component element, Object owner) {
+        Objects.requireNonNull(owner, "owner");
         var lease = components.get(Objects.requireNonNull(element, "element"));
         if (lease != null) {
             if (lease.owner != owner) {
