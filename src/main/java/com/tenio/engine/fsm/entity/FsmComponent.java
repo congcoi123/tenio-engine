@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -37,156 +37,176 @@ import java.util.Objects;
  */
 public final class FsmComponent<T> extends Component<T> {
 
-  private final MessageDispatcher dispatcher;
-  /**
-   * The current state, see {@link State}.
-   */
-  private State<T> currentState;
-  /**
-   * A record of the last state the agent was in, see {@link State}.
-   */
-  private State<T> previousState;
-  /**
-   * This is called every time the FSM is updated, see {@link State}.
-   */
-  private State<T> globalState;
+    private final MessageDispatcher dispatcher;
+    /**
+     * The current state, see {@link State}.
+     */
+    private State<T> currentState;
+    /**
+     * A record of the last state the agent was in, see {@link State}.
+     */
+    private State<T> previousState;
+    /**
+     * This is called every time the FSM is updated, see {@link State}.
+     */
+    private State<T> globalState;
 
-  /**
-   * Initialization.
-   *
-   * @param dispatcher the dispatcher
-   * @param entity     the entity
-   */
-  public FsmComponent(final MessageDispatcher dispatcher, T entity) {
-    super(entity);
-    this.dispatcher = dispatcher;
-    currentState = null;
-    previousState = null;
-    globalState = null;
-  }
-
-  public MessageDispatcher getDispatcher() {
-    return dispatcher;
-  }
-
-  @Override
-  public void update(double delta) {
-    // if a global state exists, call its execute method, else do nothing
-    if (globalState != null) {
-      globalState.execute(entity);
+    /**
+     * Initialization.
+     *
+     * @param dispatcher the dispatcher
+     * @param entity     the entity
+     */
+    public FsmComponent(final MessageDispatcher dispatcher, T entity) {
+        super(entity);
+        this.dispatcher = dispatcher;
+        currentState = null;
+        previousState = null;
+        globalState = null;
     }
 
-    // same for the current state
-    if (currentState != null) {
-      currentState.execute(entity);
-    }
-  }
-
-  /**
-   * Handling messages.
-   *
-   * @param message the sending message
-   * @return <b>true</b> if success, <b>false</b> otherwise
-   */
-  public boolean handleMessage(Telegram message) {
-    // First see if the current state is valid and that it can handle
-    // the message
-    if (currentState != null && currentState.onMessage(entity, message)) {
-      return true;
+    /**
+     * Returns the dispatcher used by this entity's state machine.
+     *
+     * @return its dispatcher
+     */
+    public MessageDispatcher getDispatcher() {
+        return dispatcher;
     }
 
-    // If not, and if a global state has been implemented, send
-    // the message to the global state
-    return globalState != null && globalState.onMessage(entity, message);
-  }
+    @Override
+    public void update(double delta) {
+        // if a global state exists, call its execute method, else do nothing
+        if (globalState != null) {
+            globalState.execute(entity);
+        }
 
-  /**
-   * Change to the another state.
-   *
-   * @param state the new state
-   */
-  public void changeState(State<T> state) {
-    Objects.requireNonNull(state, "state");
-    // keep a record of the previous state
-    previousState = currentState;
-
-    // call the exit method of the existing state
-    if (currentState != null) {
-      currentState.exit(entity);
+        // same for the current state
+        if (currentState != null) {
+            currentState.execute(entity);
+        }
     }
 
-    // change state to the new state
-    currentState = state;
+    /**
+     * Handling messages.
+     *
+     * @param message the sending message
+     * @return <b>true</b> if success, <b>false</b> otherwise
+     */
+    public boolean handleMessage(Telegram message) {
+        // First see if the current state is valid and that it can handle
+        // the message
+        if (currentState != null && currentState.onMessage(entity, message)) {
+            return true;
+        }
 
-    // call the entry method of the new state
-    currentState.enter(entity);
-  }
-
-  /**
-   * Change state back to the previous state.
-   */
-  public void revertToPreviousState() {
-    if (previousState == null) {
-      throw new IllegalStateException("No previous state is available");
+        // If not, and if a global state has been implemented, send
+        // the message to the global state
+        return globalState != null && globalState.onMessage(entity, message);
     }
-    changeState(previousState);
-  }
 
-  /**
-   * Check if it is in a particular state or not.
-   *
-   * @param state the confirming state
-   * @return <b>true</b> if the current state's type is equal to the type of the parameter's class
-   */
-  public boolean isInState(State<T> state) {
-    return currentState != null && state != null && currentState.getClass() == state.getClass();
-  }
+    /**
+     * Change to the another state.
+     *
+     * @param state the new state
+     */
+    public void changeState(State<T> state) {
+        Objects.requireNonNull(state, "state");
+        // keep a record of the previous state
+        previousState = currentState;
 
-  public State<T> getCurrentState() {
-    return currentState;
-  }
+        // call the exit method of the existing state
+        if (currentState != null) {
+            currentState.exit(entity);
+        }
 
-  /**
-   * Use these methods to initialize the FSM.
-   *
-   * @param state the first state
-   */
-  public void setCurrentState(State<T> state) {
-    currentState = state;
-  }
+        // change state to the new state
+        currentState = state;
 
-  public State<T> getGlobalState() {
-    return globalState;
-  }
+        // call the entry method of the new state
+        currentState.enter(entity);
+    }
 
-  /**
-   * The global state is called in every processing.
-   *
-   * @param state the corresponding state
-   */
-  public void setGlobalState(State<T> state) {
-    globalState = state;
-  }
+    /**
+     * Change state back to the previous state.
+     */
+    public void revertToPreviousState() {
+        if (previousState == null) {
+            throw new IllegalStateException("No previous state is available");
+        }
+        changeState(previousState);
+    }
 
-  public State<T> getPreviousState() {
-    return previousState;
-  }
+    /**
+     * Check if it is in a particular state or not.
+     *
+     * @param state the confirming state
+     * @return <b>true</b> if the current state's type is equal to the type of the parameter's class
+     */
+    public boolean isInState(State<T> state) {
+        return currentState != null && state != null && currentState.getClass() == state.getClass();
+    }
 
-  /**
-   * Set the previous state.
-   *
-   * @param state the corresponding state
-   */
-  public void setPreviousState(State<T> state) {
-    previousState = state;
-  }
+    /**
+     * Returns the state updated by the entity's state machine.
+     *
+     * @return the current state, if configured
+     */
+    public State<T> getCurrentState() {
+        return currentState;
+    }
 
-  /**
-   * Only be used during debugging to grab the name of the current state.
-   *
-   * @return the name of current state
-   */
-  public String getNameOfCurrentState() {
-    return currentState == null ? null : currentState.getClass().getName();
-  }
+    /**
+     * Use these methods to initialize the FSM.
+     *
+     * @param state the first state
+     */
+    public void setCurrentState(State<T> state) {
+        currentState = state;
+    }
+
+    /**
+     * Returns the global state evaluated independently of the current state.
+     *
+     * @return the global state, if configured
+     */
+    public State<T> getGlobalState() {
+        return globalState;
+    }
+
+    /**
+     * The global state is called in every processing.
+     *
+     * @param state the corresponding state
+     */
+    public void setGlobalState(State<T> state) {
+        globalState = state;
+    }
+
+    /**
+     * Returns the state retained for an explicit reversion.
+     *
+     * @return the previous state, if any
+     */
+    public State<T> getPreviousState() {
+        return previousState;
+    }
+
+    /**
+     * Set the previous state.
+     *
+     * @param state the corresponding state
+     */
+    public void setPreviousState(State<T> state) {
+        previousState = state;
+    }
+
+    /**
+     * Only be used during debugging to grab the name of the current state.
+     *
+     * @return the name of current state
+     */
+    public String getNameOfCurrentState() {
+        return currentState == null ? null : currentState.getClass().getName();
+    }
 }

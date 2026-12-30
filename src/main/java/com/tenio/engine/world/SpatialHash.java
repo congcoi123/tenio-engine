@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -39,6 +39,11 @@ import java.util.function.Consumer;
  */
 public final class SpatialHash {
 
+    /** Multiplicative mixing factor for sparse column keys. */
+    private static final int COLUMN_HASH_MULTIPLIER = 0x9e3779b9;
+    /** Bit rotation for dispersing neighboring column keys. */
+    private static final int COLUMN_HASH_ROTATION = 13;
+
     private final double cellSize;
     private final Map<Long, Slot> entities = new HashMap<>();
     private final Map<Long, ArrayList<Slot>> cells = new HashMap<>();
@@ -70,11 +75,11 @@ public final class SpatialHash {
     private static long key(int column, int row) {
         // Mix the two axes before boxing to avoid Long.hashCode collisions on grid diagonals.
         int mixedRow = row ^ mixColumn(column);
-        return ((long) column << 32) | (mixedRow & 0xffffffffL);
+        return ((long) column << Integer.SIZE) | Integer.toUnsignedLong(mixedRow);
     }
 
     private static int mixColumn(int column) {
-        return Integer.rotateLeft(column * 0x9e3779b9, 13);
+        return Integer.rotateLeft(column * COLUMN_HASH_MULTIPLIER, COLUMN_HASH_ROTATION);
     }
 
     /**
@@ -199,7 +204,7 @@ public final class SpatialHash {
         if (width > cells.size() / height) {
             for (var entry : cells.entrySet()) {
                 long packed = entry.getKey();
-                int column = (int) (packed >> 32);
+                int column = (int) (packed >> Integer.SIZE);
                 int row = (int) packed ^ mixColumn(column);
                 if (column >= startX && column <= endX && row >= startY && row <= endY) {
                     visitCell(entry.getValue(), centerX, centerY, radiusSquared, visitor);
@@ -234,6 +239,7 @@ public final class SpatialHash {
         return (int) Math.floor(coordinate / cellSize);
     }
 
+    /** Spatial membership slot retaining the entity incarnation, bucket key and index for constant-time removal. */
     private static final class Slot {
         private WorldEntity state;
         private long key;

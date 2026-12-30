@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -34,64 +34,64 @@ import java.util.Map;
  */
 public interface Context<T extends Entity> {
 
-  /**
-   * Create new entity.
-   *
-   * @return the entity by the corresponding entity template
-   */
-  T createEntity();
+    /**
+     * Create new entity.
+     *
+     * @return the entity by the corresponding entity template
+     */
+    T createEntity();
 
-  /**
-   * Retrieves an entity by entity id.
-   *
-   * @param entityId the entity id
-   * @return the corresponding entity
-   */
-  T getEntity(String entityId);
+    /**
+     * Retrieves an entity by entity id.
+     *
+     * @param entityId the entity id
+     * @return the corresponding entity
+     */
+    T getEntity(String entityId);
 
-  /**
-   * Check if the entity is existed by entity id.
-   *
-   * @param entity the entity
-   * @return <b>true</b> if this entity is existed in the current context, <b>false</b> otherwise
-   */
-  boolean hasEntity(T entity);
+    /**
+     * Check if the entity is existed by entity id.
+     *
+     * @param entity the entity
+     * @return <b>true</b> if this entity is existed in the current context, <b>false</b> otherwise
+     */
+    boolean hasEntity(T entity);
 
-  /**
-   * Remove this entity from the current context.
-   *
-   * @param entity the corresponding entity
-   */
-  void destroyEntity(T entity);
+    /**
+     * Remove this entity from the current context.
+     *
+     * @param entity the corresponding entity
+     */
+    void destroyEntity(T entity);
 
-  /**
-   * Retrieves all entities of the current context.
-   *
-   * @return the map of entities
-   */
-  Map<String, T> getEntities();
+    /**
+     * Retrieves all entities of the current context.
+     *
+     * @return the map of entities
+     */
+    Map<String, T> getEntities();
 
-  /**
-   * Retrieves the context information.
-   *
-   * @return see {@link ContextInfo}
-   */
-  ContextInfo getContextInfo();
+    /**
+     * Retrieves the context information.
+     *
+     * @return see {@link ContextInfo}
+     */
+    ContextInfo getContextInfo();
 
-  /**
-   * Retrieves the number of entities.
-   *
-   * @return the entities count
-   */
-  int getEntitiesCount();
+    /**
+     * Retrieves the number of entities.
+     *
+     * @return the entities count
+     */
+    int getEntitiesCount();
 
-  /**
-   * Remove all context's entities.
-   */
-  void destroyAllEntities();
+    /**
+     * Remove all context's entities.
+     */
+    void destroyAllEntities();
 
-  /**
-   * Reset the current context.
-   */
-  void reset();
+    /**
+     * Reset the current context.
+     */
+    void reset();
 }

@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -44,88 +44,88 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-
+/** Checks explicit entity checkout, repayment and growth without a game runtime. */
 class EntityPoolTest {
 
-  public static class ThrowingEntity extends EntityImpl {
-    public ThrowingEntity() {
-      throw new RuntimeException("intentional failure");
+    /** Entity fixture with a failing constructor used to check allocation failure handling. */
+    public static class ThrowingEntity extends EntityImpl {
+        public ThrowingEntity() {
+            throw new RuntimeException("intentional failure");
+        }
     }
-  }
 
-  private ElementPool<Entity> entityPool;
+    private ElementPool<Entity> entityPool;
 
-  @BeforeEach
-  public void initialize() {
-    var info = new ContextInfo("Game", GameComponent.getComponentNames(),
-        GameComponent.getComponentTypes(), GameComponent.getNumberComponents());
-    entityPool = new EntityPool(GameEntity.class, info);
-  }
-
-  @AfterEach
-  public void tearDown() {
-    entityPool.cleanup();
-  }
-
-  @Test
-  public void createNewEntityShouldReturnSuccess() {
-    var entity = entityPool.get();
-
-    assertNotEquals(null, entity);
-  }
-
-  @Test
-  public void repayAnEntityWithoutGetShouldCauseException() {
-    assertThrows(NullElementPoolException.class, () -> {
-      var entity = new GameEntity();
-      entityPool.repay(entity);
-    });
-  }
-
-  @Test
-  public void repayAfterGetShouldSucceed() {
-    Entity entity = entityPool.get();
-    assertDoesNotThrow(() -> entityPool.repay(entity));
-  }
-
-  @Test
-  public void getAvailableSlotShouldBeNonNegative() {
-    assertTrue(entityPool.getAvailableSlot() >= 0);
-  }
-
-  @Test
-  public void throwingConstructorShouldCoverCatchBlock() {
-    var info = new ContextInfo("Game", GameComponent.getComponentNames(),
-        GameComponent.getComponentTypes(), GameComponent.getNumberComponents());
-    assertThrows(IllegalArgumentException.class,
-        () -> new EntityPool(ThrowingEntity.class, info));
-  }
-
-  @Test
-  public void getAvailableSlotAfterUseShouldCoverFalseBranch() {
-    entityPool.get();
-    assertTrue(entityPool.getAvailableSlot() < entityPool.getPoolSize());
-  }
-
-  @Test
-  public void createNumberOfElementsShouldLessThanPoolSize() {
-    int numberElement = 100;
-    for (int i = 0; i < numberElement; i++) {
-      entityPool.get();
+    @BeforeEach
+    public void initialize() {
+        var info = new ContextInfo("Game", GameComponent.getComponentNames(),
+                GameComponent.getComponentTypes(), GameComponent.getNumberComponents());
+        entityPool = new EntityPool(GameEntity.class, info);
     }
-    int expectedPoolSize = 0;
-    if (numberElement <= CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL) {
-      expectedPoolSize = CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL;
-    } else {
-      double p = Math.ceil((double) (numberElement - CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL)
-          / (double) CommonConstant.ADDITIONAL_NUMBER_ELEMENTS_POOL);
-      expectedPoolSize = (int) (CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL +
-          CommonConstant.ADDITIONAL_NUMBER_ELEMENTS_POOL * p);
-    }
-    final int expected = expectedPoolSize;
 
-    assertAll("createNumberOfElements", () -> assertEquals(expected, entityPool.getPoolSize()),
-        () -> assertTrue(entityPool.getPoolSize() > numberElement));
-  }
+    @AfterEach
+    public void tearDown() {
+        entityPool.cleanup();
+    }
+
+    @Test
+    public void createNewEntityShouldReturnSuccess() {
+        var entity = entityPool.get();
+
+        assertNotEquals(null, entity);
+    }
+
+    @Test
+    public void repayAnEntityWithoutGetShouldCauseException() {
+        assertThrows(NullElementPoolException.class, () -> {
+            var entity = new GameEntity();
+            entityPool.repay(entity);
+        });
+    }
+
+    @Test
+    public void repayAfterGetShouldSucceed() {
+        Entity entity = entityPool.get();
+        assertDoesNotThrow(() -> entityPool.repay(entity));
+    }
+
+    @Test
+    public void getAvailableSlotShouldBeNonNegative() {
+        assertTrue(entityPool.getAvailableSlot() >= 0);
+    }
+
+    @Test
+    public void throwingConstructorShouldCoverCatchBlock() {
+        var info = new ContextInfo("Game", GameComponent.getComponentNames(),
+                GameComponent.getComponentTypes(), GameComponent.getNumberComponents());
+        assertThrows(IllegalArgumentException.class,
+                () -> new EntityPool(ThrowingEntity.class, info));
+    }
+
+    @Test
+    public void getAvailableSlotAfterUseShouldCoverFalseBranch() {
+        entityPool.get();
+        assertTrue(entityPool.getAvailableSlot() < entityPool.getPoolSize());
+    }
+
+    @Test
+    public void createNumberOfElementsShouldLessThanPoolSize() {
+        int numberElement = 100;
+        for (int i = 0; i < numberElement; i++) {
+            entityPool.get();
+        }
+        int expectedPoolSize = 0;
+        if (numberElement <= CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL) {
+            expectedPoolSize = CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL;
+        } else {
+            double p = Math.ceil((double) (numberElement - CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL)
+                    / (double) CommonConstant.ADDITIONAL_NUMBER_ELEMENTS_POOL);
+            expectedPoolSize = (int) (CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL +
+                    CommonConstant.ADDITIONAL_NUMBER_ELEMENTS_POOL * p);
+        }
+        final int expected = expectedPoolSize;
+
+        assertAll("createNumberOfElements", () -> assertEquals(expected, entityPool.getPoolSize()),
+                () -> assertTrue(entityPool.getPoolSize() > numberElement));
+    }
 }

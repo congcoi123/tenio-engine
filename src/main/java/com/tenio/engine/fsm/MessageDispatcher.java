@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -24,139 +24,167 @@ THE SOFTWARE.
 
 package com.tenio.engine.fsm;
 
-import com.tenio.common.utility.TimeUtility;
 import com.tenio.engine.constant.EngineConstant;
 import com.tenio.engine.fsm.entity.AbstractEntity;
 import com.tenio.engine.fsm.entity.Telegram;
 import com.tenio.engine.message.ExtraMessage;
+import com.tenio.engine.time.MonotonicDeadline;
+import java.util.Comparator;
 import java.util.List;
-import java.util.TreeSet;
 import java.util.Objects;
+import java.util.PriorityQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.LongSupplier;
 
 /**
- * This class is used for sending messages between entities.
+ * Simulation-owned message dispatcher. Immediate delivery executes on the calling thread;
+ * schedule only from the owning simulation or serialize callers at the application boundary.
+ * Delayed messages use bounded monotonic scheduling and exact receiver identity.
  */
 public final class MessageDispatcher {
 
-  /**
-   * A Set is used as the container for the delayed messages because of the
-   * benefit of automatic sorting and avoidance of duplicates. Messages are sorted
-   * by their dispatch time. See {@link Telegram}
-   */
-  private final TreeSet<Telegram> telegrams;
+    /** Maximum pending delayed messages for the default dispatcher. */
+    private static final int DEFAULT_CAPACITY = 4096;
+    /** Maximum delayed deliveries per update for the default dispatcher. */
+    private static final int DEFAULT_DELIVERY_BUDGET = 256;
+    /** Chronological ordering with stable FIFO order for equal deadlines. */
+    private static final Comparator<Pending> ORDER = (first, second) -> {
+        int byDeadline = MonotonicDeadline.compare(first.deadline, second.deadline);
+        return byDeadline != 0 ? byDeadline : Long.compare(first.sequence, second.sequence);
+    };
+    private final PriorityQueue<Pending> telegrams = new PriorityQueue<>(ORDER);
+    private final EntityManager entityManager;
+    private final List<MessageListener> messageListeners = new CopyOnWriteArrayList<>();
+    private final AtomicBoolean updating = new AtomicBoolean();
+    private final LongSupplier clock;
+    private final int capacity;
+    private final int deliveryBudget;
+    private long sequence;
 
-  private final EntityManager entityManager;
-
-  private final List<MessageListener> messageListeners;
-
-  /**
-   * Initialization.
-   *
-   * @param manager the entity manager
-   */
-  public MessageDispatcher(EntityManager manager) {
-    entityManager = manager;
-    telegrams = new TreeSet<>();
-    messageListeners = new CopyOnWriteArrayList<>();
-  }
-
-  /**
-   * Given a message, a receiver, a sender and any time delay , this function
-   * routes the message to the correct agent (if no delay) or stores in the
-   * message queue to be dispatched at the correct time.
-   *
-   * @param delay    the interval time for waiting the sending
-   * @param sender   the sender's id
-   * @param receiver the receiver's id
-   * @param msgType  the message's type
-   * @param info     the message extra information
-   */
-  public synchronized void dispatchMessage(double delay, String sender, String receiver, int msgType,
-                              ExtraMessage info) {
-
-    if (!Double.isFinite(delay)) {
-      throw new IllegalArgumentException("delay must be finite");
+    /**
+     * Constructs a dispatcher with default capacity and delivery budget.
+     *
+     * @param manager receiver registry
+     */
+    public MessageDispatcher(EntityManager manager) {
+        this(manager, DEFAULT_CAPACITY, DEFAULT_DELIVERY_BUDGET, System::nanoTime);
     }
 
-    // get pointers to the receiver
-    var preceiver = entityManager.get(receiver);
-
-    // make sure the receiver is valid
-    if (preceiver == null) {
-      return;
+    /**
+     * Constructs a dispatcher with explicit limits.
+     *
+     * @param manager receiver registry
+     * @param capacity maximum pending messages
+     * @param deliveryBudget maximum deliveries per update
+     * @since 1.1.0
+     */
+    public MessageDispatcher(EntityManager manager, int capacity, int deliveryBudget) {
+        this(manager, capacity, deliveryBudget, System::nanoTime);
     }
 
-    // create the telegram
-    var telegram = new Telegram(0, sender, receiver, msgType, info);
-
-    // if there is no delay, route telegram immediately
-    if (delay <= EngineConstant.SEND_MSG_IMMEDIATELY) {
-      // send the telegram to the recipient
-      discharge(preceiver, telegram);
-    } else {
-      // else calculate the time when the telegram should be dispatched
-      telegram.setDelayTime(delay);
-
-      // and put it in the queue
-      telegrams.add(telegram);
+    /** Supplies a deterministic clock for package-level tests. */
+    MessageDispatcher(EntityManager manager, int capacity, int deliveryBudget, LongSupplier clock) {
+        entityManager = Objects.requireNonNull(manager, "manager");
+        this.clock = Objects.requireNonNull(clock, "clock");
+        if (capacity <= 0 || deliveryBudget <= 0) {
+            throw new IllegalArgumentException("Capacity and delivery budget must be positive");
+        }
+        this.capacity = capacity;
+        this.deliveryBudget = deliveryBudget;
     }
-  }
 
-  /**
-   * This method is called each time through the main game loop.
-   *
-   * @param deltaTime the time between consecutive frames
-   */
-  public synchronized void update(float deltaTime) {
-
-    // get current time
-    double currentTime = TimeUtility.currentTimeSeconds();
-
-    // now peek at the queue to see if any telegrams need dispatching.
-    // remove all telegrams from the front of the queue that have gone
-    // past their sell by date
-    while (!telegrams.isEmpty() && (telegrams.last().getDelayTime() < currentTime)
-        && (telegrams.last().getDelayTime() > 0)) {
-      // read the telegram from the front of the queue
-
-      var telegram = telegrams.last();
-
-      // find the recipient
-      var preceiver = entityManager.get(telegram.getReceiver());
-
-      // send the telegram to the recipient
-      if (preceiver != null) {
-        discharge(preceiver, telegram);
-      }
-
-      // remove it from the queue
-      telegrams.remove(telegrams.last());
+    /**
+     * Delivers immediately or schedules bounded delayed work. The original receiver instance must
+     * remain registered at delivery. No application callback executes under the queue monitor.
+     *
+     * @param delay delay in seconds; nonpositive values are immediate
+     * @param sender sender ID
+     * @param receiver receiver ID
+     * @param msgType application message type
+     * @param info message payload
+     * @throws RejectedExecutionException when the delayed mailbox is full
+     */
+    public void dispatchMessage(double delay, String sender, String receiver, int msgType,
+                                ExtraMessage info) {
+        if (!Double.isFinite(delay)) {
+            throw new IllegalArgumentException("delay must be finite");
+        }
+        var recipient = entityManager.registration(receiver);
+        if (recipient == null) {
+            return;
+        }
+        var telegram = new Telegram(0, sender, receiver, msgType, info);
+        if (delay <= EngineConstant.SEND_MSG_IMMEDIATELY) {
+            discharge(recipient.entity(), telegram);
+        } else {
+            long deadline = MonotonicDeadline.afterSeconds(clock.getAsLong(), delay);
+            telegram.setDelayTime(delay);
+            synchronized (telegrams) {
+                if (telegrams.size() >= capacity) {
+                    throw new RejectedExecutionException("FSM delayed mailbox is full");
+                }
+                telegrams.add(new Pending(deadline, sequence++, recipient, telegram));
+            }
+        }
     }
-  }
 
-  /**
-   * This method calls the message handling member function of the receiving
-   * entity, with the newly created telegram.
-   *
-   * @param receiver the receiver, see {@link AbstractEntity}
-   * @param message  the message content, see {@link Telegram}
-   */
-  private void discharge(AbstractEntity receiver, Telegram message) {
-    if (!receiver.handleMessage(message)) {
-      // Telegram could not be handled
-      messageListeners.forEach(listener -> listener.onListen(message, false));
-    } else {
-      messageListeners.forEach(listener -> listener.onListen(message, true));
+    /**
+     * Delivers due messages up to the configured per-update budget. Reentrant or concurrent
+     * updates do not start a second drain. An entry is removed before invoking callbacks.
+     *
+     * @param deltaTime simulation delta; timers use the injected monotonic clock
+     */
+    public void update(float deltaTime) {
+        if (!updating.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            long now = clock.getAsLong();
+            for (int delivered = 0; delivered < deliveryBudget; delivered++) {
+                Pending pending;
+                synchronized (telegrams) {
+                    var first = telegrams.peek();
+                    if (first == null || !MonotonicDeadline.isDue(now, first.deadline)) {
+                        return;
+                    }
+                    pending = telegrams.remove();
+                }
+                if (entityManager.registration(pending.telegram.getReceiver()) == pending.receiver) {
+                    discharge(pending.receiver.entity(), pending.telegram);
+                }
+            }
+        } finally {
+            updating.set(false);
+        }
     }
-  }
 
-  public void listen(MessageListener listener) {
-    messageListeners.add(Objects.requireNonNull(listener, "listener"));
-  }
+    private void discharge(AbstractEntity receiver, Telegram message) {
+        boolean handled = receiver.handleMessage(message);
+        for (var listener : messageListeners) {
+            listener.onListen(message, handled);
+        }
+    }
 
-  public synchronized void clear() {
-    messageListeners.clear();
-    telegrams.clear();
-  }
+    /**
+     * Registers an observation callback.
+     *
+     * @param listener listener invoked on the delivery thread
+     */
+    public void listen(MessageListener listener) {
+        messageListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    /** Releases pending delayed work and observation listeners. */
+    public void clear() {
+        synchronized (telegrams) {
+            telegrams.clear();
+        }
+        messageListeners.clear();
+    }
+
+    /** A queued message bound to its receiver and immutable scheduling metadata. */
+    private record Pending(long deadline, long sequence, EntityManager.Registration receiver, Telegram telegram) {
+    }
 }

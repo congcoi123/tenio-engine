@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -24,15 +24,6 @@ THE SOFTWARE.
 
 package com.tenio.engine.world;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Timeout;
-
-import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
-
 import static com.tenio.engine.world.SpatialHashTest.state;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -41,10 +32,23 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+
+/** Tests exact source ownership, portal transfer rejection and concurrent zone contention. */
 @Timeout(15)
 class ZoneDirectoryTest {
 
+    /** Fixed simulation duration per test tick, in nanoseconds. */
     private static final long STEP = 50_000_000;
+
+    /** Maximum simultaneous fixture operation wait, in seconds. */
+    private static final long WAIT_SECONDS = 5;
 
     private static ZoneConfig config(int entities) {
         return new ZoneConfig(STEP, 2, 8, 8, entities, 4, 8, 20);
@@ -133,7 +137,7 @@ class ZoneDirectoryTest {
              var destination = new WorldZone("destination", config(2), delta -> {
                  inside.countDown();
                  try {
-                     assertTrue(release.await(5, TimeUnit.SECONDS));
+                     assertTrue(release.await(WAIT_SECONDS, TimeUnit.SECONDS));
                  } catch (InterruptedException exception) {
                      Thread.currentThread().interrupt();
                      throw new AssertionError(exception);
@@ -148,12 +152,12 @@ class ZoneDirectoryTest {
             var advance = executor.submit(() -> destination.advance(STEP));
             var portal = request(source, destination, 3, 4);
             try {
-                assertTrue(inside.await(5, TimeUnit.SECONDS));
+                assertTrue(inside.await(WAIT_SECONDS, TimeUnit.SECONDS));
                 assertEquals(ZoneTransfer.Result.BUSY, directory.tryTransfer(portal));
             } finally {
                 release.countDown();
             }
-            assertEquals(1, advance.get(5, TimeUnit.SECONDS));
+            assertEquals(1, advance.get(WAIT_SECONDS, TimeUnit.SECONDS));
             assertEquals(ZoneTransfer.Result.TRANSFERRED, directory.tryTransfer(portal));
         }
     }
@@ -181,8 +185,8 @@ class ZoneDirectoryTest {
                 return directory.tryTransfer(eastRequest);
             });
             start.countDown();
-            var westResult = first.get(5, TimeUnit.SECONDS);
-            var eastResult = second.get(5, TimeUnit.SECONDS);
+            var westResult = first.get(WAIT_SECONDS, TimeUnit.SECONDS);
+            var eastResult = second.get(WAIT_SECONDS, TimeUnit.SECONDS);
             assertTrue((westResult == ZoneTransfer.Result.TRANSFERRED)
                     ^ (eastResult == ZoneTransfer.Result.TRANSFERRED));
             assertEquals(ZoneTransfer.Result.ENTITY_ABSENT, directory.tryTransfer(westRequest));

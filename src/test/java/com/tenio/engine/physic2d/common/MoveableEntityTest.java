@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -24,17 +24,18 @@ THE SOFTWARE.
 
 package com.tenio.engine.physic2d.common;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.tenio.engine.fsm.entity.AbstractEntity;
 import com.tenio.engine.fsm.entity.Telegram;
 import com.tenio.engine.physic2d.math.Vector2;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
+/** Checks movement, heading, velocity, scale and entity identity behavior. */
 class MoveableEntityTest {
 
     private TestEntity entity;
@@ -442,6 +443,7 @@ class MoveableEntityTest {
         assertEquals(1.0f, e.getScaleY(), 0.001f);
     }
 
+    /** Minimal physics entity for base constructor and scale assertions. */
     private static final class SimpleEntity extends BaseGameEntity {
 
         SimpleEntity(int type) {
@@ -458,6 +460,7 @@ class MoveableEntityTest {
         }
     }
 
+    /** Concrete movable physics entity used for heading and velocity tests. */
     private static final class TestEntity extends MoveableEntity {
 
         TestEntity(Vector2 position, float radius, Vector2 velocity, float maxSpeed,

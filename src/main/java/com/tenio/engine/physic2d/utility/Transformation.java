@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -26,7 +26,6 @@ package com.tenio.engine.physic2d.utility;
 
 import com.tenio.engine.physic2d.math.Matrix3;
 import com.tenio.engine.physic2d.math.Vector2;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -35,6 +34,14 @@ import java.util.stream.Collectors;
  * Some functions for converting 2D vectors between World and Local space.
  */
 public final class Transformation {
+
+    /** Creates a stateless coordinate transformation utility. */
+    public Transformation() {
+    }
+
+
+    /** Moves from the full field-of-view to one boundary angle. */
+    private static final float HALF_FIELD_OF_VIEW = 0.5f;
 
     /**
      * Given a list of 2D vectors (points), a position, orientation and scale, this function
@@ -155,7 +162,7 @@ public final class Transformation {
         // now transform the vertices
         matrix.transformVector2D(temp);
 
-        return temp.clone();
+        return temp;
     }
 
     /**
@@ -293,7 +300,7 @@ public final class Transformation {
         float sectorSize = fov / (float) (numWhiskers - 1);
 
         var whiskers = new ArrayList<Vector2>(numWhiskers);
-        float angle = -fov * 0.5f;
+        float angle = -fov * HALF_FIELD_OF_VIEW;
 
         for (int w = 0; w < numWhiskers; ++w) {
             // create the whisker extending outwards at this angle

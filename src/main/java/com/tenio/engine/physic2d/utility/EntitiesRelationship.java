@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -27,9 +27,9 @@ package com.tenio.engine.physic2d.utility;
 import com.tenio.common.utility.MathUtility;
 import com.tenio.engine.physic2d.common.BaseGameEntity;
 import com.tenio.engine.physic2d.math.Vector2;
-
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Some useful entities functions.
@@ -40,11 +40,28 @@ import java.util.List;
  */
 public final class EntitiesRelationship {
 
+    /** Creates a stateless entity relationship utility. */
+    public EntitiesRelationship() {
+    }
+
+
+    /** Default clearance between obstacle circles, in world units. */
+    private static final float DEFAULT_OBSTACLE_CLEARANCE = 40;
+
     // Tests to see if an entity is overlapping any of a number of entities stored
     // in a list container
+    /**
+     * Checks circle overlap using the default obstacle clearance.
+     *
+     * @param <T> the entity type
+     * @param <CT> the collection type
+     * @param ob the test entity
+     * @param conOb the candidate obstacles
+     * @return whether a circle overlaps
+     */
     public static <T extends BaseGameEntity, CT extends List<? extends T>> boolean isOverlapped(
             T ob, CT conOb) {
-        return isOverlapped(ob, conOb, 40);
+        return isOverlapped(ob, conOb, DEFAULT_OBSTACLE_CLEARANCE);
     }
 
     /**
@@ -147,7 +164,8 @@ public final class EntitiesRelationship {
                  * NewPosition = EntityPosition + ((Temp / Distance) * Amount)
                  */
                 if (distFromEachOther == 0) {
-                    temp.set(System.identityHashCode(entity) <= System.identityHashCode(curEntity) ? -1 : 1, 0);
+                    temp.set(Objects.toString(entity.getId(), "")
+                            .compareTo(Objects.toString(curEntity.getId(), "")) <= 0 ? -1 : 1, 0);
                 } else {
                     temp.div(distFromEachOther);
                 }
@@ -163,6 +181,17 @@ public final class EntitiesRelationship {
     // made.
     //
     // returns a list of all the entities that tested positive for intersection
+    /**
+     * Returns all entities whose circles intersect the segment, excluding the ignored identity.
+     *
+     * @param <T> the entity type
+     * @param <CT> the collection type
+     * @param entities the candidate entities
+     * @param theOneToIgnore the identity to exclude
+     * @param vectorA the segment start
+     * @param vectorB the segment end
+     * @return the list of intersecting entities
+     */
     public static <T extends BaseGameEntity,
             CT extends List<T>> List<T> getEntityLineSegmentIntersections(
             final CT entities, String theOneToIgnore, Vector2 vectorA, Vector2 vectorB) {
@@ -216,6 +245,17 @@ public final class EntitiesRelationship {
     // made.
     // returns the closest entity that tested positive for intersection or NULL if
     // none found
+    /**
+     * Returns the first entity whose circle interior the segment enters, excluding the ignored identity.
+     *
+     * @param <T> the entity type
+     * @param <CT> the collection type
+     * @param entities the candidate entities
+     * @param theOneToIgnore the identity to exclude
+     * @param vectorA the segment start
+     * @param vectorB the segment end
+     * @return the closest hit or null
+     */
     public static <T extends BaseGameEntity, CT extends
             List<T>> T getClosestEntityLineSegmentIntersection(
             final CT entities, String theOneToIgnore, Vector2 vectorA, Vector2 vectorB) {
@@ -224,7 +264,7 @@ public final class EntitiesRelationship {
     }
 
     /**
-     * Retrieves the closest entity line segment intersections.
+     * Returns the first interior hit among entities whose centers are within the supplied range.
      *
      * @param entities       the list of entities
      * @param theOneToIgnore the one to ignore
@@ -233,42 +273,60 @@ public final class EntitiesRelationship {
      * @param range          the range
      * @param <T>            the T class
      * @param <CT>           the CT class
-     * @return the closest entity
+     * @return the closest intersected entity, or null
+     * @throws IllegalArgumentException if the range is negative or nonfinite
      */
-    public static <T extends BaseGameEntity, CT extends
-            List<T>> T getClosestEntityLineSegmentIntersection(
+    public static <T extends BaseGameEntity, CT extends List<T>> T getClosestEntityLineSegmentIntersection(
             final CT entities, String theOneToIgnore, Vector2 vectorA, Vector2 vectorB, float range) {
-        var it = entities.listIterator();
-
+        if (!Float.isFinite(range) || range < 0) {
+            throw new IllegalArgumentException("Invalid range");
+        }
+        double rangeSquared = (double) range * range;
         T closestEntity = null;
-
-        float closestDist = MathUtility.MAX_FLOAT;
-
-        // iterate through all entities checking against the line segment AB
-        while (it.hasNext()) {
-            T curEntity = it.next();
-
-            float distSq = Vector2.newInstance().set(curEntity.getPosition())
-                    .getDistanceSqrValue(vectorA);
-
-            // if not within range or the entity being checked is the_one_to_ignore
-            // just continue with the next entity
-            if ((curEntity.getId().equals(theOneToIgnore)) || (distSq > range * range)) {
+        double closestDistance = Double.POSITIVE_INFINITY;
+        for (var entity : entities) {
+            var position = entity.getPosition();
+            double dx = (double) position.x - vectorA.x;
+            double dy = (double) position.y - vectorA.y;
+            if (Objects.equals(entity.getId(), theOneToIgnore) || dx * dx + dy * dy > rangeSquared) {
                 continue;
             }
-
-            // if the distance to AB is less than the entities bounding radius then
-            // there is an intersection so add it to hits
-            if (Geometry.getDistancePointSegment(vectorA, vectorB, curEntity.getPosition())
-                    < curEntity.getBoundingRadius()) {
-                if (distSq < closestDist) {
-                    closestDist = distSq;
-
-                    closestEntity = curEntity;
-                }
+            double distance = firstInteriorHit(vectorA, vectorB, position, entity.getBoundingRadius());
+            if (distance >= 0 && distance < closestDistance) {
+                closestDistance = distance;
+                closestEntity = entity;
             }
-
         }
         return closestEntity;
+    }
+
+    private static double firstInteriorHit(Vector2 origin, Vector2 end, Vector2 center, float radius) {
+        if (!(radius > 0) || !Float.isFinite(radius)) {
+            return -1;
+        }
+        double offsetX = (double) center.x - origin.x;
+        double offsetY = (double) center.y - origin.y;
+        double radiusSquared = (double) radius * radius;
+        if (offsetX * offsetX + offsetY * offsetY < radiusSquared) {
+            return 0;
+        }
+        double dx = (double) end.x - origin.x;
+        double dy = (double) end.y - origin.y;
+        double length = Math.hypot(dx, dy);
+        if (!(length > 0) || !Double.isFinite(length)) {
+            return -1;
+        }
+        double directionX = dx / length;
+        double directionY = dy / length;
+        double perpendicular = offsetX * directionY - offsetY * directionX;
+        double discriminant = radiusSquared - perpendicular * perpendicular;
+        if (!(discriminant > 0)) {
+            return -1;
+        }
+        double projection = offsetX * directionX + offsetY * directionY;
+        double halfChord = Math.sqrt(discriminant);
+        double near = projection - halfChord;
+        double far = projection + halfChord;
+        return far > 0 && near < length ? Math.max(0, near) : -1;
     }
 }

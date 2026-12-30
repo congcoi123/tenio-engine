@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -26,5 +26,6 @@ package com.tenio.engine.ecs.model.component;
 
 import com.tenio.engine.ecs.basis.Component;
 
+/** Marker component representing a fixture entity's rendering capability. */
 public final class View implements Component {
 }

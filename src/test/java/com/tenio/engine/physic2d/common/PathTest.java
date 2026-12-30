@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -29,7 +29,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.tenio.engine.physic2d.graphic.Paint;
@@ -40,6 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
+/** Verifies waypoint creation, defensive path copying, traversal, looping and debug drawing. */
 class PathTest {
 
   @Test
@@ -168,7 +168,8 @@ class PathTest {
     assertFalse(getResult8.isZero());
     assertFalse(getResult.isZero());
     assertEquals(10.0f, getResult.y);
-    assertSame(getResult, path.getCurrentWayPoint());
+    assertNotSame(getResult, path.getCurrentWayPoint());
+    assertTrue(getResult.isEqual(path.getCurrentWayPoint()));
     assertFalse(path.isEndOfWayPoints());
   }
 
@@ -197,7 +198,8 @@ class PathTest {
     Vector2 getResult = actualCreateRandomPathResult.get(0);
     assertFalse(getResult.isZero());
     assertEquals(10.0f, getResult.y);
-    assertSame(getResult, path.getCurrentWayPoint());
+    assertNotSame(getResult, path.getCurrentWayPoint());
+    assertTrue(getResult.isEqual(path.getCurrentWayPoint()));
     assertFalse(path.isEndOfWayPoints());
   }
 

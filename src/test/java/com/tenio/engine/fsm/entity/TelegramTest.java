@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -24,9 +24,6 @@ THE SOFTWARE.
 
 package com.tenio.engine.fsm.entity;
 
-import com.tenio.engine.message.ExtraMessage;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -35,6 +32,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
+import com.tenio.engine.message.ExtraMessage;
+import org.junit.jupiter.api.Test;
+
+/** Checks message envelope identity, delivery time, ordering and diagnostic formatting. */
 class TelegramTest {
 
     @Test
@@ -143,4 +144,3 @@ class TelegramTest {
         assertEquals(0, telegram.compareTo(telegram));
     }
 }
-

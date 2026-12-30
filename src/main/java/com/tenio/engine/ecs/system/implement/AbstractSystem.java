@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -34,18 +34,23 @@ import com.tenio.engine.ecs.basis.Entity;
  */
 public abstract class AbstractSystem<T extends Entity> {
 
-  private final Context<T> context;
+    private final Context<T> context;
 
-  public AbstractSystem(Context<T> context) {
-    this.context = context;
-  }
+    /**
+     * Binds this system to a context during setup.
+     *
+     * @param context the system's entity context
+     */
+    public AbstractSystem(Context<T> context) {
+        this.context = context;
+    }
 
-  /**
-   * Retrieves the current context.
-   *
-   * @return the corresponding context
-   */
-  public Context<T> getContext() {
-    return context;
-  }
+    /**
+     * Retrieves the current context.
+     *
+     * @return the corresponding context
+     */
+    public Context<T> getContext() {
+        return context;
+    }
 }

@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -26,85 +26,90 @@ package com.tenio.engine.ecs.model;
 
 import com.tenio.engine.ecs.basis.implement.EntityImpl;
 import com.tenio.engine.ecs.model.component.Position;
+import com.tenio.engine.exception.DuplicatedComponentException;
 
+/** Typed ECS fixture exposing common component access and lifecycle operations. */
 public final class GameEntity extends EntityImpl {
 
-  public boolean isAnimation() {
-    return hasComponent(GameComponent.ANIMATION);
-  }
-
-  public GameEntity setAnimation(boolean value) {
-    if (value != hasComponent(GameComponent.ANIMATION)) {
-      if (value) {
-        setComponent(GameComponent.ANIMATION, getComponentPools()[GameComponent.ANIMATION].get());
-      } else {
-        getComponentPools()[GameComponent.ANIMATION].repay(getComponent(GameComponent.ANIMATION));
-        removeComponent(GameComponent.ANIMATION);
-      }
+    public boolean isAnimation() {
+        return hasComponent(GameComponent.ANIMATION);
     }
-    return this;
-  }
 
-  public boolean isMotion() {
-    return hasComponent(GameComponent.MOTION);
-  }
-
-  public GameEntity setMotion(boolean value) {
-    if (value != hasComponent(GameComponent.MOTION)) {
-      if (value) {
-        setComponent(GameComponent.MOTION, getComponentPools()[GameComponent.MOTION].get());
-      } else {
-        getComponentPools()[GameComponent.MOTION].repay(getComponent(GameComponent.MOTION));
-        removeComponent(GameComponent.MOTION);
-      }
+    public GameEntity setAnimation(boolean value) {
+        if (value != hasComponent(GameComponent.ANIMATION)) {
+            if (value) {
+                setComponent(GameComponent.ANIMATION, getComponentPool(GameComponent.ANIMATION).get());
+            } else {
+                getComponentPool(GameComponent.ANIMATION).repay(getComponent(GameComponent.ANIMATION));
+                removeComponent(GameComponent.ANIMATION);
+            }
+        }
+        return this;
     }
-    return this;
-  }
 
-  public boolean isView() {
-    return hasComponent(GameComponent.VIEW);
-  }
-
-  public GameEntity setView(boolean value) {
-    if (value != hasComponent(GameComponent.VIEW)) {
-      if (value) {
-        setComponent(GameComponent.VIEW, getComponentPools()[GameComponent.VIEW].get());
-      } else {
-        getComponentPools()[GameComponent.VIEW].repay(getComponent(GameComponent.VIEW));
-        removeComponent(GameComponent.VIEW);
-      }
+    public boolean isMotion() {
+        return hasComponent(GameComponent.MOTION);
     }
-    return this;
-  }
 
-  public boolean hasPosition() {
-    return hasComponent(GameComponent.POSITION);
-  }
+    public GameEntity setMotion(boolean value) {
+        if (value != hasComponent(GameComponent.MOTION)) {
+            if (value) {
+                setComponent(GameComponent.MOTION, getComponentPool(GameComponent.MOTION).get());
+            } else {
+                getComponentPool(GameComponent.MOTION).repay(getComponent(GameComponent.MOTION));
+                removeComponent(GameComponent.MOTION);
+            }
+        }
+        return this;
+    }
 
-  public GameEntity setPosition(float x, float y) {
-    var component = (Position) getComponentPools()[GameComponent.POSITION].get();
-    component.x = x;
-    component.y = y;
-    setComponent(GameComponent.POSITION, component);
-    return this;
-  }
+    public boolean isView() {
+        return hasComponent(GameComponent.VIEW);
+    }
 
-  public GameEntity replacePosition(float x, float y) {
-    var component = (Position) getComponentPools()[GameComponent.POSITION].get();
-    component.x = x;
-    component.y = y;
-    replaceComponent(GameComponent.POSITION, component);
-    return this;
-  }
+    public GameEntity setView(boolean value) {
+        if (value != hasComponent(GameComponent.VIEW)) {
+            if (value) {
+                setComponent(GameComponent.VIEW, getComponentPool(GameComponent.VIEW).get());
+            } else {
+                getComponentPool(GameComponent.VIEW).repay(getComponent(GameComponent.VIEW));
+                removeComponent(GameComponent.VIEW);
+            }
+        }
+        return this;
+    }
 
-  public GameEntity removePosition() {
-    getComponentPools()[GameComponent.POSITION].repay(getComponent(GameComponent.POSITION));
-    removeComponent(GameComponent.POSITION);
-    return this;
-  }
+    public boolean hasPosition() {
+        return hasComponent(GameComponent.POSITION);
+    }
 
-  @Override
-  public String toString() {
-    return "game-entity";
-  }
+    public GameEntity setPosition(float x, float y) {
+        if (hasPosition()) {
+            throw new DuplicatedComponentException();
+        }
+        var component = (Position) getComponentPool(GameComponent.POSITION).get();
+        component.x = x;
+        component.y = y;
+        setComponent(GameComponent.POSITION, component);
+        return this;
+    }
+
+    public GameEntity replacePosition(float x, float y) {
+        var component = (Position) getComponentPool(GameComponent.POSITION).get();
+        component.x = x;
+        component.y = y;
+        replaceComponent(GameComponent.POSITION, component);
+        return this;
+    }
+
+    public GameEntity removePosition() {
+        getComponentPool(GameComponent.POSITION).repay(getComponent(GameComponent.POSITION));
+        removeComponent(GameComponent.POSITION);
+        return this;
+    }
+
+    @Override
+    public String toString() {
+        return "game-entity";
+    }
 }

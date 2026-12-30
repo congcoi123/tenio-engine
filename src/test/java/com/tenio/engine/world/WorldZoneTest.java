@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -23,23 +23,6 @@ THE SOFTWARE.
 */
 
 package com.tenio.engine.world;
-
-import com.tenio.engine.ecs.system.ExecuteSystem;
-import com.tenio.engine.ecs.system.implement.Systems;
-import com.tenio.engine.fsm.EntityManager;
-import com.tenio.engine.fsm.MessageDispatcher;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Timeout;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
-
 import static com.tenio.engine.world.SpatialHashTest.state;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -49,10 +32,31 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.tenio.engine.ecs.system.ExecuteSystem;
+import com.tenio.engine.ecs.system.implement.Systems;
+import com.tenio.engine.fsm.EntityManager;
+import com.tenio.engine.fsm.MessageDispatcher;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+
+/** Exercises fixed-step timing, command admission, ownership and acknowledged observer replication. */
 @Timeout(15)
 class WorldZoneTest {
 
+    /** Fixed simulation duration per test tick, in nanoseconds. */
     private static final long STEP = 50_000_000;
+
+    /** Maximum simultaneous fixture operation wait, in seconds. */
+    private static final long WAIT_SECONDS = 5;
 
     private static ZoneConfig config(int capacity, int perTick) {
         return new ZoneConfig(STEP, 2, capacity, perTick, 32, 16, 4, 25);
@@ -166,7 +170,7 @@ class WorldZoneTest {
         });
              var producers = Executors.newFixedThreadPool(6)) {
             var start = new CountDownLatch(1);
-            var futures = new ArrayList<java.util.concurrent.Future<?>>();
+            var futures = new ArrayList<Future<?>>();
             for (int producer = 0; producer < 6; producer++) {
                 int first = producer * 200;
                 futures.add(producers.submit(() -> {
@@ -185,7 +189,7 @@ class WorldZoneTest {
             }
             start.countDown();
             for (var future : futures) {
-                future.get(5, TimeUnit.SECONDS);
+                future.get(WAIT_SECONDS, TimeUnit.SECONDS);
             }
             for (int i = 0; i < 15; i++) {
                 zone.advance(STEP);
@@ -210,7 +214,7 @@ class WorldZoneTest {
                     }
                 }
             });
-            var futures = new ArrayList<java.util.concurrent.Future<?>>();
+            var futures = new ArrayList<Future<?>>();
             try {
                 for (int i = 0; i < 4; i++) {
                     futures.add(pool.submit(() -> {
@@ -227,9 +231,9 @@ class WorldZoneTest {
                     }));
                 }
                 for (var future : futures) {
-                    future.get(5, TimeUnit.SECONDS);
+                    future.get(WAIT_SECONDS, TimeUnit.SECONDS);
                 }
-                writer.get(5, TimeUnit.SECONDS);
+                writer.get(WAIT_SECONDS, TimeUnit.SECONDS);
                 assertEquals(400, executed.get());
             } finally {
                 writer.cancel(true);
@@ -263,7 +267,7 @@ class WorldZoneTest {
         ExecuteSystem simulation = delta -> {
             entered.countDown();
             try {
-                assertTrue(release.await(5, TimeUnit.SECONDS));
+                assertTrue(release.await(WAIT_SECONDS, TimeUnit.SECONDS));
             } catch (InterruptedException exception) {
                 Thread.currentThread().interrupt();
                 throw new AssertionError(exception);
@@ -277,7 +281,7 @@ class WorldZoneTest {
             var first = one.schedule(scheduler);
             var second = two.schedule(scheduler);
             try {
-                assertTrue(entered.await(5, TimeUnit.SECONDS));
+                assertTrue(entered.await(WAIT_SECONDS, TimeUnit.SECONDS));
                 assertThrows(IllegalStateException.class, () -> one.advance(STEP));
             } finally {
                 release.countDown();

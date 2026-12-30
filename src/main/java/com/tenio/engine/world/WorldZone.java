@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -27,7 +27,6 @@ package com.tenio.engine.world;
 import com.tenio.engine.ecs.system.ExecuteSystem;
 import com.tenio.engine.ecs.system.implement.Systems;
 import com.tenio.engine.fsm.MessageDispatcher;
-
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.List;
@@ -48,6 +47,11 @@ import java.util.function.Predicate;
  * submit commands from network or application threads. A zone does not own threads or I/O.
  */
 public final class WorldZone implements AutoCloseable {
+
+    /** Nanoseconds per simulation second. */
+    private static final long NANOS_PER_SECOND = TimeUnit.SECONDS.toNanos(1);
+    /** Polling divisor for the scheduled driver relative to the configured tick period. */
+    private static final int POLLS_PER_TICK = 4;
 
     private final String id;
     private final ZoneConfig config;
@@ -98,7 +102,7 @@ public final class WorldZone implements AutoCloseable {
         this.simulation = Objects.requireNonNull(simulation, "simulation");
         this.afterStep = Objects.requireNonNull(afterStep, "afterStep");
         entities = new SpatialHash(config.cellSize());
-        deltaSeconds = (float) (config.tickNanos() / 1_000_000_000.0);
+        deltaSeconds = (float) (config.tickNanos() / (double) NANOS_PER_SECOND);
     }
 
     private static Simulation adapt(ExecuteSystem system) {
@@ -209,7 +213,7 @@ public final class WorldZone implements AutoCloseable {
      * @return execution hook
      */
     public ExecuteSystem asExecuteSystem() {
-        return delta -> advance(Math.round((double) delta * 1_000_000_000));
+        return delta -> advance(Math.round((double) delta * NANOS_PER_SECOND));
     }
 
     /**
@@ -221,7 +225,7 @@ public final class WorldZone implements AutoCloseable {
      * @return scheduled task for cancellation or failure inspection
      */
     public ScheduledFuture<?> schedule(ScheduledExecutorService executor) {
-        long pollNanos = Math.max(1, config.tickNanos() / 4);
+        long pollNanos = Math.max(1, config.tickNanos() / POLLS_PER_TICK);
         return executor.scheduleWithFixedDelay(new Runnable() {
             private long previous = System.nanoTime();
 

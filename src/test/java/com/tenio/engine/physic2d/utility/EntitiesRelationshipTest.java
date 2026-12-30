@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -23,7 +23,6 @@ THE SOFTWARE.
 */
 
 package com.tenio.engine.physic2d.utility;
-
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -45,6 +44,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
+/** Exercises entity overlap, neighbor tagging, collision separation and segment queries. */
 class EntitiesRelationshipTest {
 
   @Test
@@ -76,7 +76,7 @@ class EntitiesRelationshipTest {
     ArrayList<BaseGameEntity> baseGameEntityList = new ArrayList<BaseGameEntity>();
     baseGameEntityList.add(baseGameEntity1);
     EntitiesRelationship
-        .<BaseGameEntity, java.util.List<BaseGameEntity>>enforceNonPenetrationConstraint(
+        .<BaseGameEntity, List<BaseGameEntity>>enforceNonPenetrationConstraint(
             baseGameEntity, baseGameEntityList);
     verify(baseGameEntity).getBoundingRadius();
     verify(baseGameEntity, atLeast(1)).getPosition();
@@ -98,7 +98,7 @@ class EntitiesRelationshipTest {
     ArrayList<BaseGameEntity> baseGameEntityList = new ArrayList<BaseGameEntity>();
     baseGameEntityList.add(baseGameEntity1);
     EntitiesRelationship
-        .<BaseGameEntity, java.util.List<BaseGameEntity>>enforceNonPenetrationConstraint(
+        .<BaseGameEntity, List<BaseGameEntity>>enforceNonPenetrationConstraint(
             baseGameEntity, baseGameEntityList);
     verify(baseGameEntity).getBoundingRadius();
     verify(baseGameEntity).getPosition();
@@ -227,7 +227,7 @@ class EntitiesRelationshipTest {
     Vector2 vectorA = Vector2.newInstance();
     assertNull(
         EntitiesRelationship
-            .<BaseGameEntity, java.util.List<BaseGameEntity>>
+            .<BaseGameEntity, List<BaseGameEntity>>
                 getClosestEntityLineSegmentIntersection(
                     entities, "The One To Ignore", vectorA, Vector2.newInstance()));
   }
@@ -243,7 +243,7 @@ class EntitiesRelationshipTest {
     baseGameEntityList.add(baseGameEntity);
     Vector2 vectorA = Vector2.newInstance();
     EntitiesRelationship
-        .<BaseGameEntity, java.util.List<BaseGameEntity>>getClosestEntityLineSegmentIntersection(
+        .<BaseGameEntity, List<BaseGameEntity>>getClosestEntityLineSegmentIntersection(
             baseGameEntityList, "The One To Ignore", vectorA, Vector2.newInstance());
     verify(baseGameEntity).getBoundingRadius();
     verify(baseGameEntity).getId();
@@ -262,7 +262,7 @@ class EntitiesRelationshipTest {
     Vector2 vectorA = Vector2.newInstance();
     assertNull(
         EntitiesRelationship
-            .<BaseGameEntity, java.util.List<BaseGameEntity>>
+            .<BaseGameEntity, List<BaseGameEntity>>
                 getClosestEntityLineSegmentIntersection(
                     baseGameEntityList, "The One To Ignore", vectorA, Vector2.newInstance()));
     verify(baseGameEntity).getBoundingRadius();
@@ -282,7 +282,7 @@ class EntitiesRelationshipTest {
     Vector2 vectorA = Vector2.newInstance();
     assertNull(
         EntitiesRelationship
-            .<BaseGameEntity, java.util.List<BaseGameEntity>>
+            .<BaseGameEntity, List<BaseGameEntity>>
                 getClosestEntityLineSegmentIntersection(
                     baseGameEntityList, "The One To Ignore", vectorA, Vector2.newInstance()));
     verify(baseGameEntity).getId();
@@ -302,13 +302,12 @@ class EntitiesRelationshipTest {
     newInstanceResult.add(Float.MAX_VALUE, Float.MAX_VALUE);
     assertNull(
         EntitiesRelationship
-            .<BaseGameEntity, java.util.List<BaseGameEntity>>
+            .<BaseGameEntity, List<BaseGameEntity>>
                 getClosestEntityLineSegmentIntersection(
                     baseGameEntityList,
                     "The One To Ignore",
                     newInstanceResult,
                     Vector2.newInstance()));
-    verify(baseGameEntity).getBoundingRadius();
     verify(baseGameEntity).getId();
     verify(baseGameEntity, atLeast(1)).getPosition();
   }
@@ -327,15 +326,30 @@ class EntitiesRelationshipTest {
     newInstanceResult.add(Float.MAX_VALUE, Float.MAX_VALUE);
     assertNull(
         EntitiesRelationship
-            .<BaseGameEntity, java.util.List<BaseGameEntity>>
+            .<BaseGameEntity, List<BaseGameEntity>>
                 getClosestEntityLineSegmentIntersection(
                     baseGameEntityList,
                     "The One To Ignore",
                     newInstanceResult,
                     Vector2.newInstance()));
-    verify(baseGameEntity).getBoundingRadius();
     verify(baseGameEntity).getId();
     verify(baseGameEntity, atLeast(1)).getPosition();
+  }
+
+  /** The closest boundary hit is not necessarily the entity with the nearest center. */
+  @Test
+  void firstBoundaryHitWinsOverNearestCenter() {
+    var nearCenter = mock(BaseGameEntity.class);
+    when(nearCenter.getId()).thenReturn("small");
+    when(nearCenter.getPosition()).thenReturn(Vector2.valueOf(4, 0));
+    when(nearCenter.getBoundingRadius()).thenReturn(1f);
+    var nearBoundary = mock(BaseGameEntity.class);
+    when(nearBoundary.getId()).thenReturn("large");
+    when(nearBoundary.getPosition()).thenReturn(Vector2.valueOf(6, 0));
+    when(nearBoundary.getBoundingRadius()).thenReturn(4f);
+    assertEquals(nearBoundary, EntitiesRelationship.getClosestEntityLineSegmentIntersection(
+        List.of(nearCenter, nearBoundary), "ignored", Vector2.newInstance(),
+        Vector2.valueOf(12, 0)));
   }
 
   @Test
@@ -344,7 +358,7 @@ class EntitiesRelationshipTest {
     Vector2 vectorA = Vector2.newInstance();
     assertNull(
         EntitiesRelationship
-            .<BaseGameEntity, java.util.List<BaseGameEntity>>
+            .<BaseGameEntity, List<BaseGameEntity>>
                 getClosestEntityLineSegmentIntersection(
                     entities, "The One To Ignore", vectorA, Vector2.newInstance(), 10.0f));
   }
@@ -360,7 +374,7 @@ class EntitiesRelationshipTest {
     baseGameEntityList.add(baseGameEntity);
     Vector2 vectorA = Vector2.newInstance();
     EntitiesRelationship
-        .<BaseGameEntity, java.util.List<BaseGameEntity>>getClosestEntityLineSegmentIntersection(
+        .<BaseGameEntity, List<BaseGameEntity>>getClosestEntityLineSegmentIntersection(
             baseGameEntityList, "The One To Ignore", vectorA, Vector2.newInstance(), 10.0f);
     verify(baseGameEntity).getBoundingRadius();
     verify(baseGameEntity).getId();
@@ -379,7 +393,7 @@ class EntitiesRelationshipTest {
     Vector2 vectorA = Vector2.newInstance();
     assertNull(
         EntitiesRelationship
-            .<BaseGameEntity, java.util.List<BaseGameEntity>>
+            .<BaseGameEntity, List<BaseGameEntity>>
                 getClosestEntityLineSegmentIntersection(
                     baseGameEntityList,
                     "The One To Ignore",
@@ -403,7 +417,7 @@ class EntitiesRelationshipTest {
     Vector2 vectorA = Vector2.newInstance();
     assertNull(
         EntitiesRelationship
-            .<BaseGameEntity, java.util.List<BaseGameEntity>>
+            .<BaseGameEntity, List<BaseGameEntity>>
                 getClosestEntityLineSegmentIntersection(
                     baseGameEntityList,
                     "The One To Ignore",
@@ -533,7 +547,7 @@ class EntitiesRelationshipTest {
     Vector2 vectorA = Vector2.newInstance();
     assertNull(
         EntitiesRelationship
-            .<BaseGameEntity, java.util.List<BaseGameEntity>>
+            .<BaseGameEntity, List<BaseGameEntity>>
                 getClosestEntityLineSegmentIntersection(
                     baseGameEntityList,
                     "The One To Ignore",

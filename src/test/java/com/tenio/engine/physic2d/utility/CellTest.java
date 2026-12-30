@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -24,12 +24,13 @@ THE SOFTWARE.
 
 package com.tenio.engine.physic2d.utility;
 
-import com.tenio.engine.physic2d.common.InvertedAabbBox2D;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.tenio.engine.physic2d.common.InvertedAabbBox2D;
+import org.junit.jupiter.api.Test;
+
+/** Checks that a grid cell starts with an empty entity membership and correct rectangular bounds. */
 class CellTest {
 
     @Test
@@ -44,4 +45,3 @@ class CellTest {
         assertEquals(10.0f, invertedAabbBox2D.getBottom());
     }
 }
-

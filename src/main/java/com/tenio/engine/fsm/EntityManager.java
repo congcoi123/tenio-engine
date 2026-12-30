@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -27,72 +27,117 @@ package com.tenio.engine.fsm;
 import com.tenio.common.logger.SystemLogger;
 import com.tenio.engine.exception.DuplicatedEntityException;
 import com.tenio.engine.fsm.entity.AbstractEntity;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * This class for managing entities.
+ * Registry for FSM entities. Each registration has its own identity, even when the same object is
+ * removed and registered again. Gameplay updates and registration transitions belong to one
+ * simulation owner; concurrent lookups are safe.
  */
 public final class EntityManager extends SystemLogger {
 
-  /**
-   * The list of entities.
-   */
-  private final Map<String, AbstractEntity> entities = new ConcurrentHashMap<>();
-
-  /**
-   * Register an entity to this management.
-   *
-   * @param entity the desired entity, see {@link AbstractEntity}
-   */
-  public void register(AbstractEntity entity) {
-    Objects.requireNonNull(entity, "entity");
-    if (entities.putIfAbsent(entity.getId(), entity) != null) {
-      var exception = new DuplicatedEntityException();
-      if (isErrorEnabled()) {
-        error(exception, "entity id: ", entity.getId());
-      }
+    /** Creates an empty entity registry for the simulation owner. */
+    public EntityManager() {
     }
-  }
 
-  public boolean contain(String id) {
-    return entities.containsKey(id);
-  }
 
-  public long count() {
-    return entities.size();
-  }
+    private final Map<String, Registration> entities = new ConcurrentHashMap<>();
 
-  public AbstractEntity get(String id) {
-    return entities.get(id);
-  }
-
-  /**
-   * Need to call update every frame.
-   *
-   * @param deltaTime the time between two consecutive frames
-   */
-  public void update(float deltaTime) {
-    for (var entity : entities.values()) {
-      entity.update(deltaTime);
+    /**
+     * Registers an entity without replacing an existing ID.
+     *
+     * @param entity entity to register
+     */
+    public void register(AbstractEntity entity) {
+        Objects.requireNonNull(entity, "entity");
+        String id = Objects.requireNonNull(entity.getId(), "id");
+        synchronized (entity) {
+            if (entities.putIfAbsent(id, new Registration(entity)) == null) {
+                entity.sealIdentity();
+            } else if (isErrorEnabled()) {
+                error(new DuplicatedEntityException(), "entity id: ", id);
+            }
+        }
     }
-  }
 
-  /**
-   * Retrieves the list of entities.
-   *
-   * @return a map of entities in this manager
-   */
-  public Map<String, AbstractEntity> gets() {
-    return Map.copyOf(entities);
-  }
+    /**
+     * Indicates whether an identifier is registered.
+     *
+     * @param id entity identifier
+     * @return true if present
+     */
+    public boolean contain(String id) {
+        return entities.containsKey(id);
+    }
 
-  public void remove(String id) {
-    entities.remove(id);
-  }
+    /**
+     * Returns the number of registered entities.
+     *
+     * @return current registry size
+     */
+    public long count() {
+        return entities.size();
+    }
 
-  public void clear() {
-    entities.clear();
-  }
+    /**
+     * Resolves an identifier to the current registered entity.
+     *
+     * @param id entity identifier
+     * @return entity, or null if absent
+     */
+    public AbstractEntity get(String id) {
+        var entry = registration(id);
+        return entry == null ? null : entry.entity();
+    }
+
+    /** Resolves the exact lifetime of a registered identifier. */
+    Registration registration(String id) {
+        return entities.get(id);
+    }
+
+    /**
+     * Advances registered entities on the owner thread.
+     *
+     * @param deltaTime seconds between simulation steps
+     */
+    public void update(float deltaTime) {
+        for (var entry : entities.entrySet()) {
+            var registration = entry.getValue();
+            if (entities.get(entry.getKey()) == registration) {
+                registration.entity().update(deltaTime);
+            }
+        }
+    }
+
+    /**
+     * Creates an immutable snapshot of the registry membership (entity state remains mutable).
+     *
+     * @return entities keyed by identifier
+     */
+    public Map<String, AbstractEntity> gets() {
+        var result = new HashMap<String, AbstractEntity>();
+        entities.forEach((id, registration) -> result.put(id, registration.entity()));
+        return Map.copyOf(result);
+    }
+
+    /**
+     * Removes the current registration for an identifier, invalidating its delayed messages.
+     *
+     * @param id entity identifier
+     */
+    public void remove(String id) {
+        entities.remove(id);
+    }
+
+    /** Removes every registration, invalidating pending messages for each lifetime. */
+    public void clear() {
+        entities.clear();
+    }
+
+    /** Unique registry membership object; equality checks must use identity, not record equality. */
+    record Registration(AbstractEntity entity) {
+    }
 }

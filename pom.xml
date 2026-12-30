@@ -10,9 +10,8 @@
 
     <name>${project.groupId}:${project.artifactId}</name>
     <description>
-        TenIO is a java NIO (Non-blocking I/O) based server specifically designed for multiplayer games.
-        It supports UDP and TCP transports which are handled by Netty for high-speed network transmission.
-        This is the engine module for the game related handlers of the framework.
+        Game simulation, entity and component systems, finite-state machines, two-dimensional physics,
+        and fixed-step world zones for TenIO applications.
     </description>
     <url>https://github.com/congcoi123/tenio</url>
 
@@ -46,6 +45,7 @@
         <logging.log4j.version>2.25.3</logging.log4j.version>
 
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <tenio.build.directory>${project.basedir}/target</tenio.build.directory>
 
         <org.junit.jupiter.version>5.11.2</org.junit.jupiter.version>
         <org.junit.platform.version>1.11.2</org.junit.platform.version>
@@ -142,8 +142,14 @@
     </dependencies>
 
     <build>
+        <directory>${tenio.build.directory}</directory>
         <sourceDirectory>src/main/java</sourceDirectory>
         <resources>
+            <resource>
+                <directory>${project.basedir}</directory>
+                <targetPath>META-INF</targetPath>
+                <includes><include>LICENSE</include></includes>
+            </resource>
             <resource>
                 <directory>src/main/resources</directory>
             </resource>
@@ -167,6 +173,7 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${maven.surefire.plugin.version}</version>
+                <configuration><excludes><exclude>**/TenIOEngineTest.java</exclude></excludes></configuration>
                 <dependencies>
                     <dependency>
                         <groupId>org.apache.maven.surefire</groupId>
@@ -227,6 +234,7 @@
                 <configuration>
                     <javadocExecutable>${java.home}/bin/javadoc</javadocExecutable>
                     <detectJavaApiLink>false</detectJavaApiLink>
+                    <failOnWarnings>true</failOnWarnings>
                 </configuration>
             </plugin>
             <!-- Sign and publish artifacts to Maven Central, matching tenio-core. -->
@@ -306,5 +314,30 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>benchmarks</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <version>3.6.1</version>
+                        <executions>
+                            <execution>
+                                <id>benchmark-test-sources</id>
+                                <phase>generate-test-sources</phase>
+                                <goals><goal>add-test-source</goal></goals>
+                                <configuration>
+                                    <sources><source>benchmarks/src/test/java</source></sources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
 </project>

@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -23,7 +23,6 @@ THE SOFTWARE.
 */
 
 package com.tenio.engine.examples;
-
 import com.tenio.engine.ecs.system.ExecuteSystem;
 import com.tenio.engine.ecs.system.implement.Systems;
 import com.tenio.engine.fsm.EntityManager;
@@ -36,15 +35,16 @@ import com.tenio.engine.world.WorldZone;
 import com.tenio.engine.world.ZoneConfig;
 import com.tenio.engine.world.ZoneDirectory;
 import com.tenio.engine.world.ZoneTransfer;
-
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 /**
  * Demonstrates an ordered local transport, acknowledged replication and a portal move.
  */
 public final class OpenWorldExample {
 
+    /** Fixed simulation duration per test tick, in nanoseconds. */
     private static final long STEP = 50_000_000;
 
     private OpenWorldExample() {
@@ -125,7 +125,7 @@ public final class OpenWorldExample {
         return state.at(state.x() + distance, state.y());
     }
 
-    private static void submit(WorldZone zone, java.util.function.Consumer<WorldZone> command) {
+    private static void submit(WorldZone zone, Consumer<WorldZone> command) {
         if (!zone.submit(command)) {
             throw new IllegalStateException("Zone cannot accept more work");
         }

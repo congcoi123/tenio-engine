@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -31,6 +31,7 @@ import java.awt.Point;
 import javax.swing.ImageIcon;
 import org.junit.jupiter.api.Test;
 
+/** Checks debug-window point conversion and classpath icon helpers. */
 class WindowsTest {
   @Test
   void testD2PointSetLocation() {

@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -27,118 +27,137 @@ package com.tenio.engine.ecs.basis.implement;
 import com.tenio.common.pool.ElementPool;
 import com.tenio.engine.ecs.basis.Component;
 import com.tenio.engine.ecs.basis.Context;
-import com.tenio.engine.ecs.basis.Entity;
 import com.tenio.engine.ecs.pool.ComponentPool;
-import com.tenio.engine.ecs.pool.EntityPool;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
- * A context manages the life-cycle of entities and groups. You can create and
- * destroy entities and get groups of entities.
+ * Context-owned entity lifecycle. Logical entity references and IDs are never recycled, so stale
+ * references cannot destroy replacement entities. Components may be pooled by their declared type.
+ * Registry operations are serialized; mutable entity and component state remains simulation-owned.
  *
- * @see Context
+ * @param <T> entity type
  */
 public class ContextImpl<T extends EntityImpl> implements Context<T> {
 
-  private final Map<String, T> entities;
-  private final ContextInfo contextInfo;
-  private final ElementPool<Entity> entityPool;
-  private final ElementPool<Component>[] componentPools;
+    /** Maximum active entities in a default context. */
+    private static final int DEFAULT_ENTITY_CAPACITY = 65_536;
+    private final Map<String, T> entities = new LinkedHashMap<>();
+    private final ContextInfo contextInfo;
+    private final Constructor<T> constructor;
+    private final ElementPool<Component>[] componentPools;
+    private final int entityCapacity;
 
-  /**
-   * Initialization.
-   *
-   * @param contextInfo the context information
-   * @param clazz       the class of element
-   */
-  public ContextImpl(ContextInfo contextInfo, Class<T> clazz) {
-    this.contextInfo = contextInfo;
-    entities = new LinkedHashMap<>();
-    entityPool = new EntityPool(clazz, this.contextInfo);
-    componentPools = new ComponentPool[getContextInfo().getNumberComponents()];
-
-    for (int i = 0; i < this.contextInfo.getNumberComponents(); i++) {
-      if (this.contextInfo.getComponentTypes()[i] != null) {
-        componentPools[i] = new ComponentPool(this.contextInfo.getComponentTypes()[i]);
-      }
+    /**
+     * Constructs a context and resolves immutable component/constructor metadata once.
+     *
+     * @param contextInfo component schema
+     * @param clazz entity implementation
+     */
+    public ContextImpl(ContextInfo contextInfo, Class<T> clazz) {
+        this(contextInfo, clazz, DEFAULT_ENTITY_CAPACITY);
     }
-  }
 
-  @Override
-  public synchronized T createEntity() {
-    @SuppressWarnings("unchecked")
-    var entity = (T) entityPool.get();
-    entity.setComponentPools(componentPools);
-    entities.put(entity.getId(), entity);
-    return entity;
-  }
-
-  @Override
-  public synchronized T getEntity(String entityId) {
-    return entities.get(entityId);
-  }
-
-  @Override
-  public synchronized void destroyEntity(T entity) {
-    Objects.requireNonNull(entity, "entity");
-    if (entities.get(entity.getId()) != entity) {
-      return;
-    }
-    entities.remove(entity.getId());
-    reclaimComponents(entity);
-    entityPool.repay(entity);
-  }
-
-  @Override
-  public synchronized boolean hasEntity(T entity) {
-    return entity != null && entities.get(entity.getId()) == entity;
-  }
-
-  @Override
-  public synchronized Map<String, T> getEntities() {
-    return Map.copyOf(entities);
-  }
-
-  @Override
-  public ContextInfo getContextInfo() {
-    return contextInfo;
-  }
-
-  @Override
-  public synchronized int getEntitiesCount() {
-    return entities.size();
-  }
-
-  @Override
-  public synchronized void destroyAllEntities() {
-    for (var entity : java.util.List.copyOf(entities.values())) {
-      destroyEntity(entity);
-    }
-  }
-
-  @Override
-  public synchronized void reset() {
-    destroyAllEntities();
-    entityPool.cleanup();
-    for (var componentPool : componentPools) {
-      if (componentPool != null) {
-        componentPool.cleanup();
-      }
-    }
-  }
-
-  private void reclaimComponents(T entity) {
-    var components = entity.getComponents();
-    for (int i = 0; i < components.length; i++) {
-      if (components[i] != null && componentPools[i] != null) {
-        if (!(componentPools[i] instanceof ComponentPool pool)
-            || pool.isBorrowed(components[i])) {
-          componentPools[i].repay(components[i]);
+    /**
+     * Constructs a context with an explicit active-entity capacity.
+     *
+     * @param contextInfo component schema
+     * @param clazz entity implementation
+     * @param entityCapacity maximum active entities
+     * @since 1.1.0
+     */
+    public ContextImpl(ContextInfo contextInfo, Class<T> clazz, int entityCapacity) {
+        this.contextInfo = Objects.requireNonNull(contextInfo, "contextInfo");
+        if (entityCapacity <= 0 || entityCapacity == Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Entity capacity must be positive");
         }
-        entity.replaceComponent(i, null);
-      }
+        this.entityCapacity = entityCapacity;
+        try {
+            constructor = Objects.requireNonNull(clazz, "clazz").getDeclaredConstructor();
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalArgumentException("Cannot create context entity", exception);
+        }
+        var types = contextInfo.getComponentTypes();
+        componentPools = new ComponentPool[types.length];
+        for (int i = 0; i < types.length; i++) {
+            if (types[i] != null) {
+                componentPools[i] = new ComponentPool(types[i], entityCapacity + 1);
+            }
+        }
     }
-  }
+
+    @Override
+    public synchronized T createEntity() {
+        if (entities.size() >= entityCapacity) {
+            throw new RejectedExecutionException("Context entity capacity exhausted");
+        }
+        try {
+            var entity = constructor.newInstance();
+            entity.setContextInfo(contextInfo);
+            entity.setId(UUID.randomUUID().toString());
+            entity.setComponentPools(componentPools);
+            entity.sealId();
+            entities.put(entity.getId(), entity);
+            return entity;
+        } catch (InstantiationException | IllegalAccessException | InvocationTargetException failure) {
+            throw new IllegalArgumentException("Cannot create context entity", failure);
+        }
+    }
+
+    @Override
+    public synchronized T getEntity(String entityId) {
+        return entities.get(entityId);
+    }
+
+    @Override
+    public synchronized void destroyEntity(T entity) {
+        Objects.requireNonNull(entity, "entity");
+        if (entities.get(entity.getId()) == entity) {
+            entity.retire();
+            entities.remove(entity.getId());
+        }
+    }
+
+    @Override
+    public synchronized boolean hasEntity(T entity) {
+        return entity != null && entities.get(entity.getId()) == entity;
+    }
+
+    @Override
+    public synchronized Map<String, T> getEntities() {
+        return Map.copyOf(entities);
+    }
+
+    @Override
+    public ContextInfo getContextInfo() {
+        return contextInfo;
+    }
+
+    @Override
+    public synchronized int getEntitiesCount() {
+        return entities.size();
+    }
+
+    @Override
+    public synchronized void destroyAllEntities() {
+        for (var entity : List.copyOf(entities.values())) {
+            destroyEntity(entity);
+        }
+    }
+
+    @Override
+    public synchronized void reset() {
+        destroyAllEntities();
+        for (var componentPool : componentPools) {
+            if (componentPool != null) {
+                componentPool.cleanup();
+            }
+        }
+    }
 }

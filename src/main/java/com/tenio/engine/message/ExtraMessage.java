@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -31,11 +31,33 @@ import java.util.Map;
  */
 public interface ExtraMessage {
 
-  long getTimestamp();
+    /**
+     * Returns the message's recorded timestamp.
+     *
+     * @return its timestamp
+     */
+    long getTimestamp();
 
-  void putContent(String key, Object value);
+    /**
+     * Associates application data with a message key.
+     *
+     * @param key the content key
+     * @param value the content value
+     */
+    void putContent(String key, Object value);
 
-  Map<String, Object> getContent();
+    /**
+     * Returns the content map associated with this message.
+     *
+     * @return the available content
+     */
+    Map<String, Object> getContent();
 
-  Object getContentByKey(String key);
+    /**
+     * Retrieves application data by key.
+     *
+     * @param key the content key
+     * @return the associated value, or null if absent
+     */
+    Object getContentByKey(String key);
 }

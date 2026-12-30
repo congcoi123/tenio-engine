@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -25,8 +25,6 @@ THE SOFTWARE.
 package com.tenio.engine.heartbeat;
 
 import com.tenio.common.logger.AbstractLogger;
-import com.tenio.common.utility.MathUtility;
-import com.tenio.common.utility.TimeUtility;
 import com.tenio.engine.message.ExtraMessage;
 import com.tenio.engine.physic2d.graphic.Paint;
 import java.awt.BorderLayout;
@@ -35,430 +33,426 @@ import java.awt.Graphics;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.util.TreeSet;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.awt.image.BufferedImage;
 import java.util.Objects;
+import java.util.TreeSet;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Callable;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.locks.LockSupport;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 /**
- * The game loop is the overall flow control for the entire game program. It's a
- * loop because the game keeps doing a series of actions over and over again
- * until the user quits. If a game runs at 60 FPS (frames per second), this
- * means that the game loop completes 60 iterations every second.
+ * Fixed-step heartbeat with one simulation-thread owner. External control is requested rather than
+ * executed on the caller; delayed messages are dequeued before application callbacks. Debug drawing
+ * runs on the owner and publishes completed images to the Swing event thread.
  */
 public abstract class AbstractHeartBeat extends AbstractLogger
-    implements Callable<Void>, ActionListener {
+        implements Callable<Void>, ActionListener {
 
-  /**
-   * The target frame per second.
-   */
-  private static final int TARGET_FPS = 60;
-  /**
-   * Calculate how many ns each frame should take for our target game hertz.
-   */
-  private static final double TIME_BETWEEN_UPDATES = 1000000000 / TARGET_FPS;
-  private static final double TIME_BETWEEN_RENDER = 1000000000 / TARGET_FPS;
-  /**
-   * At the very most we will update the game this many times before a new render.
-   * If you're worried about visual hitches more than perfect timing, set this to
-   * 1.
-   */
-  private static final int MAX_UPDATES_BEFORE_RENDER = 5;
+    /** Target updates and rendered frames per second. */
+    private static final int TARGET_FPS = 60;
+    /** Number of nanoseconds per second. */
+    private static final long NANOS_PER_SECOND = TimeUnit.SECONDS.toNanos(1);
+    /** Length of a nominal update in nanoseconds. */
+    private static final long UPDATE_NANOS = NANOS_PER_SECOND / TARGET_FPS;
+    /** Maximum catch-up steps in one loop iteration. */
+    private static final int MAX_UPDATES_BEFORE_RENDER = 5;
+    /** Maximum message deliveries before completing a simulation tick. */
+    private static final int MAX_MESSAGES_PER_UPDATE = 256;
+    /** Maximum pending debug actions. */
+    private static final int DEBUG_ACTION_CAPACITY = 32;
+    /** Sleep interval while paused, in milliseconds. */
+    private static final long PAUSE_POLL_MILLIS = 10;
+    /** Width of the game panel status labels' margin, in pixels. */
+    private static final int STATUS_MARGIN = 5;
+    /** Vertical baseline of status labels, in pixels. */
+    private static final int STATUS_BASELINE = 10;
+    /** Horizontal offset for the centered CCU indicator, in pixels. */
+    private static final int CCU_OFFSET = 30;
+    /** Divisor for positioning the CCU label around the panel midpoint. */
+    private static final int HORIZONTAL_MIDPOINT_DIVISOR = 2;
 
-  /**
-   * A Set is used as the container for the delayed messages because of the
-   * benefit of automatic sorting and avoidance of duplicates. Messages are sorted
-   * by their dispatch time. See {@link HeartbeatMessage}
-   */
-  private TreeSet<HeartbeatMessage> listener;
+    private TreeSet<HeartbeatMessage> listener = new TreeSet<>();
+    private boolean assigned;
+    private final AtomicBoolean started = new AtomicBoolean();
+    private final ArrayBlockingQueue<Runnable> debugActions = new ArrayBlockingQueue<>(DEBUG_ACTION_CAPACITY);
+    private final Object imageGate = new Object();
+    private final int viewWidth;
+    private final int viewHeight;
+    private BufferedImage frontImage;
+    private BufferedImage backImage;
+    private JFrame frame;
+    private GamePanel gamePanel;
+    private JButton action1;
+    private JButton action2;
+    private JButton action3;
+    private volatile int currentFps = TARGET_FPS;
+    private volatile int currentCcu;
+    private volatile boolean running = true;
+    private volatile boolean paused;
+    private volatile boolean debugging;
 
-  /**
-   * For holding a frame.
-   */
-  private GamePanel gamePanel;
-
-  /**
-   * Can be customized action button.
-   */
-  private JButton action1;
-  /**
-   * Can be customized action button.
-   */
-  private JButton action2;
-  /**
-   * Can be customized action button.
-   */
-  private JButton action3;
-
-  /**
-   * The screen view width (in pixel).
-   */
-  private int viewWidth;
-  /**
-   * The screen view height (in pixel).
-   */
-  private int viewHeight;
-
-  /**
-   * Frame per second.
-   */
-  private volatile int currentFps;
-  private int frameCount;
-
-  private volatile int currentCcu;
-
-  private volatile boolean running;
-  private volatile boolean paused;
-  private volatile boolean debugging;
-
-  /**
-   * Create a new instance with default FPS value, see {@value #TARGET_FPS}.
-   */
-  public AbstractHeartBeat() {
-    currentFps = TARGET_FPS;
-    frameCount = 0;
-    currentCcu = 0;
-
-    running = true;
-    paused = false;
-    debugging = false;
-  }
-
-  /**
-   * Create a new instance.
-   *
-   * @param viewWidth  the view width in pixel
-   * @param viewHeight the view height in pixel
-   */
-  public AbstractHeartBeat(int viewWidth, int viewHeight) {
-    this();
-    this.viewWidth = viewWidth;
-    this.viewHeight = viewHeight;
-  }
-
-  /**
-   * Set the listener for the heart-beat. It's used to communicate with outside.
-   * This method must be called before {@link #call()}.
-   *
-   * @param listener the messages' listener
-   */
-  public void setMessageListener(TreeSet<HeartbeatMessage> listener) {
-    this.listener = Objects.requireNonNull(listener, "listener");
-  }
-
-  /**
-   * Start a new life cycle (game loop).
-   */
-  private void start() {
-    // seed random number generator
-    MathUtility.setSeed(0);
-    onCreate();
-    // main loop
-    loop();
-  }
-
-  /**
-   * Pause game loop.
-   *
-   * @param pause set <b>true</b> if you want to pause the current game loop
-   */
-  protected void pause(final boolean pause) {
-    if (pause) { // pause
-      paused = true;
-      onPause();
-    } else { // resume
-      onResume();
-      paused = false;
+    /** Constructs a headless fixed-step heartbeat. */
+    public AbstractHeartBeat() {
+        this(0, 0);
     }
-  }
 
-  /**
-   * Retrieves the FPS.
-   *
-   * @return the FPS
-   */
-  protected int getFps() {
-    return currentFps;
-  }
-
-  /**
-   * Display a window for debugging.
-   *
-   * @param title the title of debug window
-   */
-  public void debug(String title) {
-    JFrame jframe = new JFrame();
-    jframe.setTitle(title);
-
-    gamePanel = new GamePanel();
-
-    action1 = new JButton("Action 1");
-    action2 = new JButton("Action 2");
-    action3 = new JButton("Action 3");
-
-    var contentPane = jframe.getContentPane();
-    contentPane.setLayout(new BorderLayout());
-
-    var panel = new JPanel();
-    panel.setLayout(new GridLayout(1, 2));
-    panel.add(action1);
-    panel.add(action2);
-    panel.add(action3);
-
-    contentPane.add(gamePanel, BorderLayout.CENTER);
-    contentPane.add(panel, BorderLayout.SOUTH);
-
-    jframe.setSize(viewWidth, viewHeight);
-
-    action1.addActionListener(this);
-    action2.addActionListener(this);
-    action3.addActionListener(this);
-
-    jframe.setVisible(true);
-    debugging = true;
-  }
-
-  /**
-   * Updates the CCU information.
-   *
-   * @param currentCcu the current number of concurrent players on the server
-   */
-  public void setCcu(int currentCcu) {
-    this.currentCcu = currentCcu;
-  }
-
-  @Override
-  public void actionPerformed(ActionEvent e) {
-    var s = e.getSource();
-    if (s == action1) {
-      onAction1();
-    } else if (s == action2) {
-      onAction2();
-    } else if (s == action3) {
-      onAction3();
+    /**
+     * Constructs a heartbeat with optional debug view dimensions.
+     *
+     * @param viewWidth debug view width in pixels
+     * @param viewHeight debug view height in pixels
+     */
+    public AbstractHeartBeat(int viewWidth, int viewHeight) {
+        if (viewWidth < 0 || viewHeight < 0) {
+            throw new IllegalArgumentException("Invalid debug view dimensions");
+        }
+        this.viewWidth = viewWidth;
+        this.viewHeight = viewHeight;
     }
-  }
 
-  /**
-   * The main loop, the
-   * <a href="http://www.java-gaming.org/index.php?topic=24220.0">reference</a>.
-   */
-  private void loop() {
-    // We will need the last update time.
-    double lastUpdateTime = System.nanoTime();
-    // Store the last time we rendered.
-    double lastRenderTime = System.nanoTime();
-
-    // Simple way of finding FPS.
-    int lastSecondTime = (int) (lastUpdateTime / 1000000000);
-
-    try {
-      while (running && !Thread.currentThread().isInterrupted()) {
-        if (paused) {
-          Thread.sleep(1);
-          lastUpdateTime = System.nanoTime();
-          lastRenderTime = lastUpdateTime;
-          continue;
+    /**
+     * Installs a caller-owned mailbox before the heartbeat starts. A heartbeat instance may run
+     * only once; use a fresh instance when restarting it.
+     *
+     * @param listener message mailbox
+     */
+    public synchronized void setMessageListener(TreeSet<HeartbeatMessage> listener) {
+        if (started.get() || assigned) {
+            throw new IllegalStateException("Heartbeat already started");
         }
-      double now = System.nanoTime();
-      int updateCount = 0;
-
-      // Do as many game updates as we need to, potentially playing catch-up.
-      while (now - lastUpdateTime > TIME_BETWEEN_UPDATES
-          && updateCount < MAX_UPDATES_BEFORE_RENDER) {
-        float delta = 1.0f / TARGET_FPS;
-
-        // Message communication
-        // get current time
-        double currentTime = TimeUtility.currentTimeSeconds();
-
-        // now peek at the queue to see if any telegrams need dispatching.
-        // remove all telegrams from the front of the queue that have gone
-        // past their sell by date
-        synchronized (listener) {
-          while (!listener.isEmpty() && listener.last().getDelayTime() <= currentTime) {
-            var message = listener.pollLast();
-            onMessage(message.getMessage());
-          }
-        }
-
-        // Main update
-        onUpdate(delta);
-
-        lastUpdateTime += TIME_BETWEEN_UPDATES;
-        updateCount++;
-      }
-
-      // If for some reason an update takes forever, we don't want to do an insane
-      // number of catch-ups.
-      // If you were doing some sort of game that needed to keep EXACT time, you would
-      // get rid of this.
-      if (now - lastUpdateTime > TIME_BETWEEN_UPDATES) {
-        lastUpdateTime = now - TIME_BETWEEN_UPDATES;
-      }
-
-      // Render. To do so, we need to calculate interpolation for a smooth render.
-      // float interpolation = Math.min(1.0f, (float) ((now - lastUpdateTime) /
-      // TIME_BETWEEN_UPDATES));
-      if (debugging) {
-        draw();
-      }
-      lastRenderTime = now;
-
-      // Update the frames we got.
-      int thisSecond = (int) (lastUpdateTime / 1000000000);
-      if (thisSecond > lastSecondTime) {
-        currentFps = frameCount;
-        frameCount = 0;
-        lastSecondTime = thisSecond;
-      }
-
-      // Yield until it has been at least the target time between renders. This saves
-      // the CPU from hogging.
-      while (now - lastRenderTime < TIME_BETWEEN_RENDER
-          && now - lastUpdateTime < TIME_BETWEEN_UPDATES) {
-        Thread.yield();
-
-        // This stops the application from consuming all your CPU. It makes this
-        // slightly less
-        // accurate, but is worth it.
-        // You can remove this line, and it will still work (better), your CPU just
-        // climbs on certain OSes.
-        // FYI on some OS's this can cause pretty bad shuttering. Scroll down and have a
-        // look at different peoples' solutions to this.
-        try {
-          Thread.sleep(1);
-        } catch (InterruptedException exception) {
-          Thread.currentThread().interrupt();
-          running = false;
-          break;
-        }
-
-        now = System.nanoTime();
-      }
-
-      // update counter
-      frameCount++;
-      }
-    } catch (InterruptedException exception) {
-      Thread.currentThread().interrupt();
-    } finally {
-      running = false;
-      onDispose();
+        this.listener = Objects.requireNonNull(listener, "listener");
+        assigned = true;
     }
-  }
 
-  /**
-   * Repaint or refresh the screen.
-   */
-  private void draw() {
-    gamePanel.repaint();
-  }
+    /** Requests cooperative shutdown. The manager also interrupts the owning thread. */
+    final void requestStop() {
+        running = false;
+    }
 
-  public void setTextAction1(String text, Color color) {
-    action1.setText(text);
-    action1.setBackground(color);
-  }
+    /**
+     * Requests a pause or resume transition. Hooks execute on the simulation thread.
+     *
+     * @param pause requested pause state
+     */
+    protected void pause(boolean pause) {
+        paused = pause;
+    }
 
-  public void setTextAction2(String text, Color color) {
-    action2.setText(text);
-    action2.setBackground(color);
-  }
+    /**
+     * Returns the current measured loop rate.
+     *
+     * @return frames per second
+     */
+    protected int getFps() {
+        return currentFps;
+    }
 
-  public void setTextAction3(String text, Color color) {
-    action3.setText(text);
-    action3.setBackground(color);
-  }
+    /**
+     * Opens the optional Swing debug view on the event dispatch thread.
+     *
+     * @param title debug window title
+     */
+    public void debug(String title) {
+        if (viewWidth <= 0 || viewHeight <= 0) {
+            throw new IllegalStateException("Positive debug view dimensions are required");
+        }
+        SwingUtilities.invokeLater(() -> {
+            if (!running || frame != null) {
+                return;
+            }
+            frame = new JFrame(title);
+            gamePanel = new GamePanel();
+            action1 = new JButton("Action 1");
+            action2 = new JButton("Action 2");
+            action3 = new JButton("Action 3");
+            var content = frame.getContentPane();
+            content.setLayout(new BorderLayout());
+            var controls = new JPanel(new GridLayout(1, 0));
+            controls.add(action1);
+            controls.add(action2);
+            controls.add(action3);
+            content.add(gamePanel, BorderLayout.CENTER);
+            content.add(controls, BorderLayout.SOUTH);
+            action1.addActionListener(this);
+            action2.addActionListener(this);
+            action3.addActionListener(this);
+            frame.setSize(viewWidth, viewHeight);
+            frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+            frame.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent event) {
+                    debugging = false;
+                    frame = null;
+                }
+            });
+            frame.setVisible(true);
+            debugging = true;
+        });
+    }
 
-  @Override
-  public Void call() {
-    start();
-    return null;
-  }
-
-  /**
-   * It is called when start a game loop.
-   */
-  protected abstract void onCreate();
-
-  /**
-   * It is called when the heart-beat receives a message from outside.
-   *
-   * @param message the coming message, see {@link ExtraMessage}
-   */
-  protected abstract void onMessage(ExtraMessage message);
-
-  /**
-   * It is called every frame in a game loop.
-   *
-   * @param deltaTime the time between two frames
-   */
-  protected abstract void onUpdate(float deltaTime);
-
-  /**
-   * It is called every frame after {@link #onUpdate(float)}.
-   *
-   * @param paint the painting object
-   */
-  protected abstract void onRender(Paint paint);
-
-  /**
-   * It is called when you call {@link #pause(boolean)} with <b>true</b>
-   * parameter.
-   */
-  protected abstract void onPause();
-
-  /**
-   * It is called when you call {@link #pause(boolean)} with <b>false</b>
-   * parameter.
-   */
-  protected abstract void onResume();
-
-  /**
-   * It is called when the game loop is stopped or destroyed.
-   */
-  protected abstract void onDispose();
-
-  /**
-   * Customize the button 1 action.
-   */
-  protected abstract void onAction1();
-
-  /**
-   * Customize the button 2 action.
-   */
-  protected abstract void onAction2();
-
-  /**
-   * Customize the button 3 action.
-   */
-  protected abstract void onAction3();
-
-  /**
-   * The debug window.
-   */
-  private class GamePanel extends JPanel {
-
-    private static final long serialVersionUID = -768827954326690612L;
-
-    private final Paint paint = Paint.getInstance();
+    /**
+     * Updates the informational concurrent-user indicator.
+     *
+     * @param currentCcu current concurrent user count
+     */
+    public void setCcu(int currentCcu) {
+        this.currentCcu = currentCcu;
+    }
 
     @Override
-    public void paintComponent(Graphics graphic) {
-      paint.startDrawing(graphic);
-      // fill our back buffer with white
-      paint.fillRect(Color.WHITE, 0, 0, viewWidth, viewHeight);
-      onRender(paint);
-
-      // show FPS
-      graphic.setColor(Color.BLACK);
-      graphic.drawString(String.format("FPS: %d", currentFps), 5, 10);
-
-      // show CCU
-      graphic.setColor(Color.RED);
-      graphic.drawString(String.format("CCU: %d", currentCcu), viewWidth / 2 - 30, 10);
+    public void actionPerformed(ActionEvent event) {
+        var source = event.getSource();
+        Runnable action = source == action1 ? this::onAction1
+                : source == action2 ? this::onAction2 : source == action3 ? this::onAction3 : null;
+        if (action != null && !debugActions.offer(action) && isWarnEnabled()) {
+            warn("Heartbeat debug action mailbox is full");
+        }
     }
-  }
+
+    @Override
+    public Void call() {
+        synchronized (this) {
+            if (!started.compareAndSet(false, true)) {
+                throw new IllegalStateException("Heartbeat already started");
+            }
+        }
+        if (!running) {
+            return null;
+        }
+        try {
+            onCreate();
+            loop();
+            return null;
+        } finally {
+            running = false;
+            debugActions.clear();
+            synchronized (listener) {
+                listener.clear();
+            }
+            try {
+                onDispose();
+            } finally {
+                if (viewWidth > 0 && viewHeight > 0) {
+                    SwingUtilities.invokeLater(() -> {
+                        if (frame != null) {
+                            frame.dispose();
+                        }
+                    });
+                }
+            }
+        }
+    }
+
+    private void loop() {
+        long previous = System.nanoTime();
+        long fpsStart = previous;
+        long accumulator = 0;
+        int frames = 0;
+        boolean appliedPause = false;
+        while (running && !Thread.currentThread().isInterrupted()) {
+            boolean requestedPause = paused;
+            if (requestedPause != appliedPause) {
+                if (requestedPause) {
+                    onPause();
+                } else {
+                    onResume();
+                }
+                appliedPause = requestedPause;
+            }
+            drainDebugActions();
+            long now = System.nanoTime();
+            if (appliedPause) {
+                previous = now;
+                accumulator = 0;
+                fpsStart = now;
+                frames = 0;
+                LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(PAUSE_POLL_MILLIS));
+                continue;
+            }
+
+            long elapsed = now - previous;
+            previous = now;
+            accumulator += Math.max(0, Math.min(elapsed, UPDATE_NANOS * MAX_UPDATES_BEFORE_RENDER));
+            int updates = 0;
+            while (running && accumulator >= UPDATE_NANOS && updates < MAX_UPDATES_BEFORE_RENDER) {
+                drainMessages(now);
+                if (!running) {
+                    break;
+                }
+                onUpdate(1.0f / TARGET_FPS);
+                accumulator -= UPDATE_NANOS;
+                updates++;
+            }
+            if (updates > 0) {
+                if (debugging) {
+                    renderFrame();
+                }
+                frames++;
+            }
+            if (now - fpsStart >= NANOS_PER_SECOND) {
+                currentFps = frames;
+                frames = 0;
+                fpsStart = now;
+            }
+            long work = System.nanoTime() - now;
+            LockSupport.parkNanos(Math.max(0, UPDATE_NANOS - accumulator - work));
+        }
+    }
+
+    private void drainDebugActions() {
+        for (int i = 0; i < DEBUG_ACTION_CAPACITY && running; i++) {
+            var action = debugActions.poll();
+            if (action == null) {
+                return;
+            }
+            action.run();
+        }
+    }
+
+    private void drainMessages(long now) {
+        for (int i = 0; i < MAX_MESSAGES_PER_UPDATE && running; i++) {
+            HeartbeatMessage message;
+            synchronized (listener) {
+                if (listener.isEmpty() || !listener.last().isDue(now)) {
+                    return;
+                }
+                message = listener.pollLast();
+            }
+            onMessage(message.getMessage());
+        }
+    }
+
+    private void renderFrame() {
+        if (backImage == null) {
+            backImage = new BufferedImage(viewWidth, viewHeight, BufferedImage.TYPE_INT_RGB);
+        }
+        var graphics = backImage.createGraphics();
+        var paint = Paint.getInstance();
+        try {
+            paint.startDrawing(graphics);
+            paint.fillRect(Color.WHITE, 0, 0, viewWidth, viewHeight);
+            onRender(paint);
+        } finally {
+            paint.endDrawing();
+            graphics.dispose();
+        }
+        synchronized (imageGate) {
+            var displayed = frontImage;
+            frontImage = backImage;
+            backImage = displayed;
+        }
+        var panel = gamePanel;
+        if (panel != null) {
+            panel.repaint();
+        }
+    }
+
+    /**
+     * Updates the first debug action label on the event thread.
+     *
+     * @param text button text
+     * @param color button background
+     */
+    public void setTextAction1(String text, Color color) {
+        SwingUtilities.invokeLater(() -> setActionText(action1, text, color));
+    }
+
+    /**
+     * Updates the second debug action label on the event thread.
+     *
+     * @param text button text
+     * @param color button background
+     */
+    public void setTextAction2(String text, Color color) {
+        SwingUtilities.invokeLater(() -> setActionText(action2, text, color));
+    }
+
+    /**
+     * Updates the third debug action label on the event thread.
+     *
+     * @param text button text
+     * @param color button background
+     */
+    public void setTextAction3(String text, Color color) {
+        SwingUtilities.invokeLater(() -> setActionText(action3, text, color));
+    }
+
+    private static void setActionText(JButton button, String text, Color color) {
+        if (button != null) {
+            button.setText(text);
+            button.setBackground(color);
+        }
+    }
+
+    /** Creates game state on the heartbeat owner. */
+    protected abstract void onCreate();
+
+    /**
+     * Handles a delivered message on the heartbeat owner.
+     *
+     * @param message application message
+     */
+    protected abstract void onMessage(ExtraMessage message);
+
+    /**
+     * Advances gameplay by the fixed delta.
+     *
+     * @param deltaTime seconds per simulation step
+     */
+    protected abstract void onUpdate(float deltaTime);
+
+    /**
+     * Draws the optional debug frame on the heartbeat owner.
+     *
+     * @param paint painting context
+     */
+    protected abstract void onRender(Paint paint);
+
+    /** Handles a requested pause on the heartbeat owner. */
+    protected abstract void onPause();
+
+    /** Handles a requested resume on the heartbeat owner. */
+    protected abstract void onResume();
+
+    /** Releases game state on the heartbeat owner after loop termination. */
+    protected abstract void onDispose();
+
+    /** Handles the first debug action on the heartbeat owner. */
+    protected abstract void onAction1();
+
+    /** Handles the second debug action on the heartbeat owner. */
+    protected abstract void onAction2();
+
+    /** Handles the third debug action on the heartbeat owner. */
+    protected abstract void onAction3();
+
+    /** Copies completed debug images on the Swing event thread; never accesses simulation state. */
+    private final class GamePanel extends JPanel {
+
+        /** Serializable class identity. */
+        private static final long serialVersionUID = -768827954326690612L;
+
+        @Override
+        public void paintComponent(Graphics graphics) {
+            super.paintComponent(graphics);
+            synchronized (imageGate) {
+                if (frontImage != null) {
+                    graphics.drawImage(frontImage, 0, 0, null);
+                }
+            }
+            graphics.setColor(Color.BLACK);
+            graphics.drawString("FPS: " + currentFps, STATUS_MARGIN, STATUS_BASELINE);
+            graphics.setColor(Color.RED);
+            graphics.drawString("CCU: " + currentCcu,
+                    getWidth() / HORIZONTAL_MIDPOINT_DIVISOR - CCU_OFFSET, STATUS_BASELINE);
+        }
+    }
 }

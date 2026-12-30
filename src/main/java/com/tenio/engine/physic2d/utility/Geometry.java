@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -26,13 +26,34 @@ package com.tenio.engine.physic2d.utility;
 
 import com.tenio.common.utility.MathUtility;
 import com.tenio.engine.physic2d.math.Vector2;
-
 import java.util.List;
 
 /**
  * Some useful 2D geometry functions.
  */
 public final class Geometry {
+
+    /** Creates a stateless geometry utility. */
+    public Geometry() {
+    }
+
+
+    /** Parallel ray/plane tolerance in dot-product units. */
+    private static final double PARALLEL_TOLERANCE = 0.000001;
+    /** Plane-side classification tolerance in dot-product units. */
+    private static final double PLANE_TOLERANCE = 0.000001;
+    /** Coordinates in the returned pair of intersection points (x1, y1, x2, y2). */
+    private static final int INTERSECTION_COORDINATES = 4;
+    /** Second intersection point horizontal coordinate index. */
+    private static final int SECOND_POINT_X = 2;
+    /** Second intersection point vertical coordinate index. */
+    private static final int SECOND_POINT_Y = 3;
+    /** Factor converting chord half-angle or projection denominator. */
+    private static final int CHORD_FACTOR = 2;
+    /** Coefficient for circular segment area. */
+    private static final float SEGMENT_AREA_FACTOR = 0.5f;
+    /** Divisor from full field-of-view angle to its half angle. */
+    private static final int HALF_FOV_DIVISOR = 2;
 
     /**
      * Given a plane and a ray. This function determine how far along the ray an
@@ -53,7 +74,7 @@ public final class Geometry {
         float denom = planeNormal.getDotProductValue(rayHeading);
 
         // normal is parallel to vector
-        if ((denom < 0.000001) && (denom > -0.000001)) {
+        if ((denom < PARALLEL_TOLERANCE) && (denom > -PARALLEL_TOLERANCE)) {
             return (-1);
         }
 
@@ -73,9 +94,9 @@ public final class Geometry {
 
         float d = temp.getDotProductValue(planeNormal);
 
-        if (d < -0.000001) {
+        if (d < -PLANE_TOLERANCE) {
             return SpanType.PLANE_FRONT;
-        } else if (d > 0.000001) {
+        } else if (d > PLANE_TOLERANCE) {
             return SpanType.PLANE_BACKSIDE;
         }
 
@@ -139,12 +160,12 @@ public final class Geometry {
 
         float invSqrLen = 1 / sqrLen;
         float root = (float) Math.sqrt(Math.abs(sqrLen - rsqr));
-        float[] points = new float[4];
+        float[] points = new float[INTERSECTION_COORDINATES];
 
         points[0] = center.x + radius * (radius * temp.x - temp.y * root) * invSqrLen;
         points[1] = center.y + radius * (radius * temp.y + temp.x * root) * invSqrLen;
-        points[2] = center.x + radius * (radius * temp.x + temp.y * root) * invSqrLen;
-        points[3] = center.y + radius * (radius * temp.y - temp.x * root) * invSqrLen;
+        points[SECOND_POINT_X] = center.x + radius * (radius * temp.x + temp.y * root) * invSqrLen;
+        points[SECOND_POINT_Y] = center.y + radius * (radius * temp.y - temp.x * root) * invSqrLen;
 
         return points;
     }
@@ -395,9 +416,9 @@ public final class Geometry {
     public static boolean isTwoCirclesOverlapped(float x1, float y1, float r1, float x2, float y2,
                                                  float r2) {
         validateRadii(r1, r2);
-        float distBetweenCenters = (float) Math.sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2));
+        double distBetweenCenters = Math.hypot((double) x1 - x2, (double) y1 - y2);
 
-        return distBetweenCenters <= r1 + r2;
+        return distBetweenCenters <= (double) r1 + r2;
     }
 
     /**
@@ -429,7 +450,7 @@ public final class Geometry {
     public static boolean isTwoCirclesEnclosed(float x1, float y1, float r1, float x2, float y2,
                                                float r2) {
         validateRadii(r1, r2);
-        float distBetweenCenters = (float) Math.sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2));
+        double distBetweenCenters = Math.hypot((double) x1 - x2, (double) y1 - y2);
 
         return distBetweenCenters + Math.min(r1, r2) <= Math.max(r1, r2);
     }
@@ -451,35 +472,35 @@ public final class Geometry {
         validateRadii(r1, r2);
 
         // calculate the distance between the circle centers
-        float d = (float) Math.sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2));
-        if (d == 0 || d > r1 + r2 || d < Math.abs(r1 - r2)) {
+        double d = Math.hypot((double) x1 - x2, (double) y1 - y2);
+        if (d == 0 || d > (double) r1 + r2 || d < Math.abs(r1 - r2)) {
             return null;
         }
 
         // Now calculate the distance from the center of each circle to the center
         // of the line which connects the intersection points.
-        float a = (r1 * r1 - r2 * r2 + d * d) / (2 * d);
+        double a = ((double) r1 * r1 - (double) r2 * r2 + d * d) / (CHORD_FACTOR * d);
 
         // MAYBE A TEST FOR EXACT OVERLAP?
 
         // calculate the point P2 which is the center of the line which
         // connects the intersection points
-        float p2X;
-        float p2Y;
+        double p2X;
+        double p2Y;
 
-        p2X = x1 + a * (x2 - x1) / d;
-        p2Y = y1 + a * (y2 - y1) / d;
+        p2X = x1 + a * ((double) x2 - x1) / d;
+        p2Y = y1 + a * ((double) y2 - y1) / d;
 
         // calculate first point
-        float h = (float) Math.sqrt(Math.max(0, r1 * r1 - a * a));
-        float[] points = new float[4];
+        double h = Math.sqrt(Math.max(0, (double) r1 * r1 - a * a));
+        float[] points = new float[INTERSECTION_COORDINATES];
 
-        points[0] = p2X - h * (y2 - y1) / d;
-        points[1] = p2Y + h * (x2 - x1) / d;
+        points[0] = (float) (p2X - h * ((double) y2 - y1) / d);
+        points[1] = (float) (p2Y + h * ((double) x2 - x1) / d);
 
         // calculate second point
-        points[2] = p2X + h * (y2 - y1) / d;
-        points[3] = p2Y - h * (x2 - x1) / d;
+        points[SECOND_POINT_X] = (float) (p2X + h * ((double) y2 - y1) / d);
+        points[SECOND_POINT_Y] = (float) (p2Y - h * ((double) x2 - x1) / d);
 
         return points;
     }
@@ -505,8 +526,8 @@ public final class Geometry {
         validateRadii(r1, r2);
 
         // calculate the distance between the circle centers
-        float d = (float) Math.sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2));
-        if (d >= r1 + r2) {
+        double d = Math.hypot((double) x1 - x2, (double) y1 - y2);
+        if (d >= (double) r1 + r2) {
             return 0;
         }
         if (d <= Math.abs(r1 - r2)) {
@@ -516,21 +537,28 @@ public final class Geometry {
 
         // find the angles given that A and B are the two circle centers
         // and C and D are the intersection points
-        float cbd = (float) (2 * Math.acos(clampCosine(
-                (r2 * r2 + d * d - r1 * r1) / (r2 * d * 2))));
+        double cbd = (CHORD_FACTOR * Math.acos(clampCosine(
+                ((double) r2 * r2 + d * d - (double) r1 * r1) / (r2 * d * CHORD_FACTOR))));
 
-        float cad = (float) (2 * Math.acos(clampCosine(
-                (r1 * r1 + d * d - r2 * r2) / (r1 * d * 2))));
+        double cad = (CHORD_FACTOR * Math.acos(clampCosine(
+                ((double) r1 * r1 + d * d - (double) r2 * r2) / (r1 * d * CHORD_FACTOR))));
 
         // Then we find the segment of each of the circles cut off by the
         // chord CD, by taking the area of the sector of the circle BCD and
         // subtracting the area of triangle BCD. Similarly, we find the area
         // of the sector ACD and subtract the area of triangle ACD.
-        return (float) (0.5f * cbd * r2 * r2 - 0.5f * r2 * r2 * Math.sin(cbd) + 0.5f * cad * r1 * r1
-                - 0.5f * r1 * r1 * Math.sin(cad));
+        return (float) (SEGMENT_AREA_FACTOR * cbd * r2 * r2 - SEGMENT_AREA_FACTOR * r2 * r2 * Math.sin(cbd)
+                + SEGMENT_AREA_FACTOR * cad * r1 * r1
+                - SEGMENT_AREA_FACTOR * r1 * r1 * Math.sin(cad));
     }
 
     // Given the radius, calculates the area of a circle
+    /**
+     * Computes the area of a circle from its radius.
+     *
+     * @param radius the circle radius
+     * @return the area
+     */
     public static float getCircleArea(float radius) {
         return MathUtility.PI * radius * radius;
     }
@@ -630,25 +658,60 @@ public final class Geometry {
 
     // Returns true if the point p is not inside the region defined by top left and
     // bottom right
+    /**
+     * Tests whether a point is strictly outside the given rectangle.
+     *
+     * @param point the test position
+     * @param topLeft the minimum corner
+     * @param botRight the maximum corner
+     * @return whether the point is outside
+     */
     public static boolean notInsideRegion(Vector2 point, Vector2 topLeft, Vector2 botRight) {
         return !insideRegion(point, topLeft, botRight);
     }
 
+    /**
+     * Tests inclusive rectangle containment.
+     *
+     * @param point the test position
+     * @param topLeft the minimum corner
+     * @param botRight the maximum corner
+     * @return whether the point is inside or on the boundary
+     */
     public static boolean insideRegion(Vector2 point, Vector2 topLeft, Vector2 botRight) {
         return !((point.x < topLeft.x) || (point.x > botRight.x) || (point.y < topLeft.y)
                 || (point.y > botRight.y));
     }
 
+    /**
+     * Tests inclusive containment within integer screen-coordinate boundaries.
+     *
+     * @param point the test position
+     * @param left the left boundary
+     * @param top the top boundary
+     * @param right the right boundary
+     * @param bottom the bottom boundary
+     * @return whether the point is inside or on the boundary
+     */
     public static boolean insideRegion(Vector2 point, int left, int top, int right, int bottom) {
         return !((point.x < left) || (point.x > right) || (point.y < top) || (point.y > bottom));
     }
 
     // Returns true if the target position is in the field of view of the entity
     // positioned at posFirst facing in facingFirst
+    /**
+     * Tests whether the target lies within the first entity's angular field of view.
+     *
+     * @param posFirst the observer position
+     * @param facingFirst the observer's normalized heading
+     * @param posSecond the target position
+     * @param fov the total field-of-view angle in radians
+     * @return whether the target is inside the angular field of view
+     */
     public static boolean isSecondInFovoFirst(Vector2 posFirst, Vector2 facingFirst,
                                               Vector2 posSecond, float fov) {
         var temp = Vector2.newInstance().set(posSecond).sub(posFirst).normalize();
-        return facingFirst.getDotProductValue(temp) >= Math.cos(fov / 2);
+        return facingFirst.getDotProductValue(temp) >= Math.cos(fov / HALF_FOV_DIVISOR);
     }
 
     private static void validateRadii(float first, float second) {
@@ -657,7 +720,7 @@ public final class Geometry {
         }
     }
 
-    private static float clampCosine(float value) {
+    private static double clampCosine(double value) {
         return Math.max(-1, Math.min(1, value));
     }
 
@@ -668,6 +731,11 @@ public final class Geometry {
      * Span Type.
      */
     public enum SpanType {
-        PLANE_BACKSIDE, PLANE_FRONT, ON_PLANE
+        /** The point is behind the plane. */
+        PLANE_BACKSIDE,
+        /** The point is in front of the plane. */
+        PLANE_FRONT,
+        /** The point lies on the plane. */
+        ON_PLANE
     }
 }

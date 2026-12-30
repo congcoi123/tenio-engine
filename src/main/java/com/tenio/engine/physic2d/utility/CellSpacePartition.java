@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -28,91 +28,73 @@ import com.tenio.engine.physic2d.common.BaseGameEntity;
 import com.tenio.engine.physic2d.graphic.Paint;
 import com.tenio.engine.physic2d.graphic.Renderable;
 import com.tenio.engine.physic2d.math.Vector2;
-
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.ListIterator;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
- * Divides a 2D space into a grid for proximity queries.
+ * Bounded dense-grid spatial index for mutable physics entities. Membership and query cursors
+ * belong to one simulation thread. Adds and updates use exact identity, independent of stale
+ * caller-provided positions; queries reuse their result storage.
  *
- * <p>Call {@link #updateEntity(BaseGameEntity, Vector2)} when an entity moves.
- * Positions outside the grid use the nearest edge cell. Instances have mutable query
- * state and must be confined to one thread or externally synchronized.
- *
- * @param <T> the game entity template
- * @author sallyx (<a href="https://www.sallyx.org/sally/en/game-ai/">https://www.sallyx.org/sally/en/game-ai/</a>)
+ * @param <T> physics entity type
  */
 public class CellSpacePartition<T extends BaseGameEntity> implements Renderable {
 
-    /**
-     * The required amount of cells in the space.
-     */
-    private final List<Cell<T>> cells = new ArrayList<>();
-    /**
-     * This is used to store any valid neighbors when an agent searches its
-     * neighboring space.
-     */
+    /** Limit on grid cells to reject impractical or overflowing dimensions before allocating. */
+    private static final int MAX_GRID_CELLS = 1_000_000;
+    private final List<Cell<T>> cells;
     private final List<T> neighbors;
-    // The width and height of the world space the entities inhabit
+    private final Map<T, Integer> membership = new IdentityHashMap<>();
     private final float spaceWidth;
     private final float spaceHeight;
-    // The number of cells the space is going to be divided up into
     private final int numCellsX;
     private final int numCellsY;
-    /**
-     * This iterator will be used by the methods next and begin to traverse through
-     * the above vector of neighbors.
-     */
-    private ListIterator<T> currNeighbor;
+    private final int maxEntities;
+    private int neighborIndex = -1;
 
     /**
-     * Create a new instance.
+     * Constructs a bounded grid. Positions outside the rectangular grid are assigned edge cells.
      *
-     * @param width       width of 2D space
-     * @param height      height of 2D space
-     * @param cellsX      number of divisions horizontally
-     * @param cellsY      number of divisions vertically
-     * @param maxEntities maximum number of entities to partition
+     * @param width world width
+     * @param height world height
+     * @param cellsX number of cells horizontally
+     * @param cellsY number of cells vertically
+     * @param maxEntities maximum registered entities
      */
     public CellSpacePartition(float width, float height, int cellsX, int cellsY, int maxEntities) {
         if (!Float.isFinite(width) || !Float.isFinite(height) || width <= 0 || height <= 0
-                || cellsX <= 0 || cellsY <= 0 || maxEntities < 0) {
+                || cellsX <= 0 || cellsY <= 0 || maxEntities < 0
+                || (long) cellsX * cellsY > MAX_GRID_CELLS) {
             throw new IllegalArgumentException("Invalid cell-space dimensions or capacity");
         }
         spaceWidth = width;
         spaceHeight = height;
         numCellsX = cellsX;
         numCellsY = cellsY;
-        neighbors = new ArrayList<>(maxEntities);
-        // calculate bounds of each cell
+        this.maxEntities = maxEntities;
+        cells = new ArrayList<>(cellsX * cellsY);
+        neighbors = new ArrayList<>();
         float cellSizeX = width / cellsX;
         float cellSizeY = height / cellsY;
-
-        // create the cells
-        for (int y = 0; y < numCellsY; ++y) {
-            for (int x = 0; x < numCellsX; ++x) {
+        for (int y = 0; y < numCellsY; y++) {
+            for (int x = 0; x < numCellsX; x++) {
                 float left = x * cellSizeX;
-                float right = left + cellSizeX;
                 float top = y * cellSizeY;
-                float bot = top + cellSizeY;
-
-                cells.add(new Cell<>(left, top, right, bot));
+                cells.add(new Cell<>(left, top, left + cellSizeX, top + cellSizeY));
             }
         }
     }
 
-    /**
-     * Given a 2D vector representing a position within the game world, this method
-     * calculates an index into its appropriate cell.
-     *
-     * @param position the desired position
-     * @return the index
-     */
     private int getIndexByPosition(Vector2 position) {
-        int x = cellCoordinate(position.x, spaceWidth, numCellsX);
-        int y = cellCoordinate(position.y, spaceHeight, numCellsY);
-        return y * numCellsX + x;
+        if (!Float.isFinite(position.x) || !Float.isFinite(position.y)) {
+            throw new IllegalArgumentException("Position must be finite");
+        }
+        return cellCoordinate(position.y, spaceHeight, numCellsY) * numCellsX
+                + cellCoordinate(position.x, spaceWidth, numCellsX);
     }
 
     private static int cellCoordinate(double position, float size, int cells) {
@@ -120,60 +102,82 @@ public class CellSpacePartition<T extends BaseGameEntity> implements Renderable 
     }
 
     /**
-     * Used to add the entities to the data structure adds entities to the class by
-     * allocating them to the appropriate cell.
+     * Registers or relocates this exact entity without creating duplicate memberships.
      *
-     * @param entity an entity
+     * @param entity entity at its current position
+     * @throws RejectedExecutionException when a new entity exceeds capacity
      */
     public void addEntity(T entity) {
-        int idx = getIndexByPosition(entity.getPosition());
-        cells.get(idx).members.add(entity);
-    }
-
-    /**
-     * Update an entity's cell by calling this from your entity's Update method
-     * Checks to see if an entity has moved cells. If so the data structure is
-     * updated accordingly.
-     *
-     * @param entity      an entity
-     * @param oldPosition see {@link Vector2}
-     */
-    public void updateEntity(T entity, Vector2 oldPosition) {
-        // if the index for the old position and the new position are not equal then
-        // the entity has moved to another cell.
-        int oldIdx = getIndexByPosition(oldPosition);
-        int newIdx = getIndexByPosition(entity.getPosition());
-
-        if (newIdx == oldIdx) {
+        int destination = getIndexByPosition(Objects.requireNonNull(entity, "entity").getPosition());
+        Integer previous = membership.get(entity);
+        if (previous != null && previous == destination) {
             return;
         }
-
-        // the entity has moved into another cell so delete from current cell
-        // and add to new one
-        cells.get(oldIdx).members.remove(entity);
-        cells.get(newIdx).members.add(entity);
+        if (previous == null && membership.size() >= maxEntities) {
+            throw new RejectedExecutionException("Cell space is full");
+        }
+        if (previous != null) {
+            unlink(entity, previous);
+        }
+        cells.get(destination).members.add(entity);
+        membership.put(entity, destination);
+        neighbors.clear();
+        neighborIndex = -1;
     }
 
     /**
-     * This must be called to create the vector of neighbors.This method examines
-     * each cell within range of the target, If the cells contain entities then they
-     * are tested to see if they are situated within the target's neighborhood
-     * region. If they are added to neighbor list
-     * <br>
-     * this method stores a target's neighbors in the neighbor vector. After you
-     * have called this method use the beginning, next and end methods to iterate
-     * through the vector.
+     * Updates membership from the currently indexed position. The supplied old position is kept
+     * for source compatibility but is not trusted as the registry's source of truth.
      *
-     * @param targetPos   see {@link Vector2}
-     * @param queryRadius radius value
+     * @param entity moving entity
+     * @param oldPosition prior application position
+     */
+    public void updateEntity(T entity, Vector2 oldPosition) {
+        addEntity(entity);
+    }
+
+    /**
+     * Removes this exact entity from its indexed cell.
+     *
+     * @param entity entity to remove
+     * @return true if the entity was indexed
+     * @since 1.1.0
+     */
+    public boolean removeEntity(T entity) {
+        Integer previous = membership.remove(entity);
+        if (previous == null) {
+            return false;
+        }
+        unlink(entity, previous);
+        neighbors.clear();
+        neighborIndex = -1;
+        return true;
+    }
+
+    private void unlink(T entity, int index) {
+        var members = cells.get(index).members;
+        for (int i = 0; i < members.size(); i++) {
+            if (members.get(i) == entity) {
+                members.remove(i);
+                return;
+            }
+        }
+        throw new IllegalStateException("Spatial membership is inconsistent");
+    }
+
+    /**
+     * Computes neighboring entities strictly within the circular query radius.
+     *
+     * @param targetPos query center
+     * @param queryRadius nonnegative radius
      */
     public void calculateNeighbors(Vector2 targetPos, float queryRadius) {
-        if (!Float.isFinite(queryRadius) || queryRadius < 0) {
-            throw new IllegalArgumentException("queryRadius must be finite and non-negative");
+        if (!Float.isFinite(queryRadius) || queryRadius < 0
+                || !Float.isFinite(targetPos.x) || !Float.isFinite(targetPos.y)) {
+            throw new IllegalArgumentException("Query center and radius must be finite");
         }
         neighbors.clear();
-        currNeighbor = null;
-
+        neighborIndex = -1;
         double targetX = targetPos.x;
         double targetY = targetPos.y;
         int minX = cellCoordinate(targetX - queryRadius, spaceWidth, numCellsX);
@@ -183,10 +187,10 @@ public class CellSpacePartition<T extends BaseGameEntity> implements Renderable 
         double radiusSquared = (double) queryRadius * queryRadius;
         for (int y = minY; y <= maxY; y++) {
             for (int x = minX; x <= maxX; x++) {
-                for (T entity : cells.get(y * numCellsX + x).members) {
+                for (var entity : cells.get(y * numCellsX + x).members) {
                     var position = entity.getPosition();
-                    double dx = (double) position.x - targetX;
-                    double dy = (double) position.y - targetY;
+                    double dx = position.x - targetX;
+                    double dy = position.y - targetY;
                     if (dx * dx + dy * dy < radiusSquared) {
                         neighbors.add(entity);
                     }
@@ -196,56 +200,50 @@ public class CellSpacePartition<T extends BaseGameEntity> implements Renderable 
     }
 
     /**
-     * Retrieves a reference to the entity at the front of the neighbor vector.
+     * Starts traversal of the most recently calculated neighbors.
      *
-     * @return a reference to the entity at the front of the neighbor vector
+     * @return first neighbor or null
      */
     public T getFrontOfNeighbor() {
-        currNeighbor = neighbors.listIterator();
-        if (!currNeighbor.hasNext()) {
-            return null;
-        }
-        return currNeighbor.next();
+        neighborIndex = neighbors.isEmpty() ? -1 : 0;
+        return neighborIndex < 0 ? null : neighbors.get(neighborIndex);
     }
 
     /**
-     * Retrieves the next entity in the neighbor vector.
+     * Advances the current neighbor traversal.
      *
-     * @return the next entity in the neighbor vector
+     * @return next neighbor or null
      */
     public T getNextOfNeighbor() {
-        if (currNeighbor == null || !currNeighbor.hasNext()) {
+        if (isEndOfNeighbors()) {
             return null;
         }
-        return currNeighbor.next();
+        return neighbors.get(++neighborIndex);
     }
 
     /**
-     * Check if the end of vector is found.
+     * Checks whether the neighbor traversal has reached its end, or has not been started.
      *
-     * @return <b>true</b> if the end of the vector is found (a zero value marks the end)
+     * @return true if there is no next neighbor
      */
     public boolean isEndOfNeighbors() {
-        return (currNeighbor == null || (!currNeighbor.hasNext()));
+        return neighborIndex < 0 || neighborIndex + 1 >= neighbors.size();
     }
 
-    /**
-     * Clears the cells of all entities.
-     */
+    /** Clears entity membership and invalidates the last query. */
     public void clearCells() {
+        membership.clear();
         neighbors.clear();
-        currNeighbor = null;
-        var it = cells.listIterator();
-        while (it.hasNext()) {
-            it.next().members.clear();
+        neighborIndex = -1;
+        for (var cell : cells) {
+            cell.members.clear();
         }
     }
 
     @Override
     public void render(Paint paint) {
-        var curCell = cells.listIterator();
-        while (curCell.hasNext()) {
-            curCell.next().bbox.render(paint);
+        for (var cell : cells) {
+            cell.bbox.render(paint);
         }
     }
 }

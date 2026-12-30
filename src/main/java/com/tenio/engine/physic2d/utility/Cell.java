@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -25,8 +25,7 @@ THE SOFTWARE.
 package com.tenio.engine.physic2d.utility;
 
 import com.tenio.engine.physic2d.common.InvertedAabbBox2D;
-
-import java.util.LinkedList;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -38,7 +37,7 @@ class Cell<T> {
     /**
      * All the entities inhabiting this cell.
      */
-    public final List<T> members = new LinkedList<>();
+    public final List<T> members = new ArrayList<>();
     /**
      * The cell's bounding box (it's inverted because the Window's default
      * co-ordinate system has a y-axis that increases as it descends).

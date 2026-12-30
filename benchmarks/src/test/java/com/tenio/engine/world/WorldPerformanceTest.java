@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -23,26 +23,29 @@ THE SOFTWARE.
 */
 
 package com.tenio.engine.world;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Timeout;
-
+import com.sun.management.ThreadMXBean;
 import java.lang.management.ManagementFactory;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Random;
 import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /**
  * Repeatable synthetic tick workload. Timings are observations, with no machine-specific pass gate.
  */
 class WorldPerformanceTest {
 
+    /** Fixed simulation duration per test tick, in nanoseconds. */
     private static final long STEP = 50_000_000;
+    /** Number of unmeasured simulation ticks in each benchmark. */
     private static final int WARMUP = 200;
+    /** Number of measured simulation ticks in each benchmark. */
     private static final int SAMPLES = 300;
 
     private static void measure(String scenario, int players, int count, int width) {
@@ -81,7 +84,7 @@ class WorldPerformanceTest {
                 }
             }));
             zone.advance(STEP);
-            java.util.function.Consumer<WorldZone> acknowledge = world -> {
+            Consumer<WorldZone> acknowledge = world -> {
                 for (int i = 0; i < players; i++) {
                     if (!world.acknowledge(streams[i], frames[i])) {
                         throw new AssertionError("Unexpected baseline");
@@ -128,7 +131,7 @@ class WorldPerformanceTest {
 
     private static long spatialCount(SpatialHash index, WorldEntity[] queries) {
         var count = new long[1];
-        java.util.function.Consumer<WorldEntity> collect = ignored -> count[0]++;
+        Consumer<WorldEntity> collect = ignored -> count[0]++;
         for (var center : queries) {
             index.visit(center.x(), center.y(), 32, collect);
         }
@@ -150,7 +153,7 @@ class WorldPerformanceTest {
     }
 
     private static long allocatedBytes() {
-        if (ManagementFactory.getThreadMXBean() instanceof com.sun.management.ThreadMXBean bean
+        if (ManagementFactory.getThreadMXBean() instanceof ThreadMXBean bean
                 && bean.isThreadAllocatedMemorySupported() && bean.isThreadAllocatedMemoryEnabled()) {
             return bean.getCurrentThreadAllocatedBytes();
         }

@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -30,16 +30,16 @@ package com.tenio.engine.constant;
  */
 public final class EngineConstant {
 
-  /**
-   * It is used in the FSM pattern in which all entities can communicate with
-   * others by message in some delay time. The value below describes one entity
-   * can send a message immediately for others. It is also used for communication
-   * between a heart-beat with outside.
-   */
-  public static final double SEND_MSG_IMMEDIATELY = 0;
+    /**
+     * It is used in the FSM pattern in which all entities can communicate with
+     * others by message in some delay time. The value below describes one entity
+     * can send a message immediately for others. It is also used for communication
+     * between a heart-beat with outside.
+     */
+    public static final double SEND_MSG_IMMEDIATELY = 0;
 
-  private EngineConstant() {
-    throw new UnsupportedOperationException("This class does not support to create a new "
-        + "instance");
-  }
+    private EngineConstant() {
+        throw new UnsupportedOperationException("This class does not support to create a new "
+                + "instance");
+    }
 }

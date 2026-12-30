@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -24,13 +24,6 @@ THE SOFTWARE.
 
 package com.tenio.engine.physic2d.utility;
 
-import com.tenio.engine.physic2d.math.Vector2;
-import com.tenio.engine.physic2d.utility.Geometry.SpanType;
-import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -38,6 +31,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.tenio.engine.physic2d.math.Vector2;
+import com.tenio.engine.physic2d.utility.Geometry.SpanType;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** Verifies scalar ray, segment, point and circle intersection calculations. */
 class GeometryTest {
 
     @Test
@@ -743,4 +743,3 @@ class GeometryTest {
     }
 
 }
-

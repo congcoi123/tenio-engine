@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -28,177 +28,217 @@ import com.tenio.common.logger.AbstractLogger;
 import com.tenio.common.pool.ElementPool;
 import com.tenio.engine.ecs.basis.Component;
 import com.tenio.engine.ecs.basis.Entity;
+import com.tenio.engine.ecs.pool.ComponentPool;
 import com.tenio.engine.exception.ComponentIsNotExistedException;
 import com.tenio.engine.exception.DuplicatedComponentException;
+import java.util.Objects;
 
 /**
- * An entity is something that exists in your game world. Again, an entity is
- * little more than a list of components. Because they are so simple, most
- * implementations won't define an entity as a concrete piece of data. Instead,
- * an entity is a unique ID, and all components that make up an entity will be
- * tagged with that ID.
- *
- * @see Entity
- **/
+ * An ECS logical entity. Construction and mutation belong to its simulation thread; context-owned
+ * entity IDs are immutable and retirement is permanent. Attached pooled components are released
+ * exactly once when removed or replaced.
+ */
 public class EntityImpl extends AbstractLogger implements Entity {
 
-  private ElementPool<Component>[] componentPools = null;
-  private Component[] components = null;
-  private ContextInfo contextInfo = null;
-  private String id = null;
-
-  @Override
-  public String getId() {
-    return id;
-  }
-
-  @Override
-  public void setId(String id) {
-    this.id = id;
-  }
-
-  @Override
-  public ElementPool<Component>[] getComponentPools() {
-    return componentPools;
-  }
-
-  @Override
-  public void setComponentPools(ElementPool<Component>[] componentPools) {
-    if (this.componentPools == null) {
-      this.componentPools = componentPools;
-    }
-  }
-
-  @Override
-  public ContextInfo getContextInfo() {
-    return contextInfo;
-  }
-
-  @Override
-  public void setContextInfo(ContextInfo contextInfo) {
-    if (this.contextInfo == null) {
-      this.contextInfo = contextInfo;
-    }
-    if (components == null) {
-      components = new Component[contextInfo.getNumberComponents()];
-    }
-  }
-
-  @Override
-  public void setComponent(int index, Component component) {
-    if (hasComponent(index)) {
-      var exception = new DuplicatedComponentException();
-      if (isErrorEnabled()) {
-        error(exception, "index: ", index);
-      }
-      throw exception;
+    /** Creates an unregistered ECS entity; its identity is assigned by the context. */
+    public EntityImpl() {
     }
 
-    components[index] = component;
-  }
 
-  @Override
-  public void removeComponent(int index) {
-    if (!hasComponent(index)) {
-      var exception = new ComponentIsNotExistedException();
-      if (isErrorEnabled()) {
-        error(exception, "index: ", index);
-      }
-      throw exception;
+    private ElementPool<Component>[] componentPools;
+    private Component[] components;
+    private ContextInfo contextInfo;
+    private String id;
+    private boolean sealed;
+    private boolean retired;
+
+    @Override
+    public final String getId() {
+        return id;
     }
 
-    replaceComponentInternal(index, null);
-  }
-
-  @Override
-  public void replaceComponent(int index, Component component) {
-    if (hasComponent(index)) {
-      replaceComponentInternal(index, component);
-    } else {
-      if (component != null) {
-        setComponent(index, component);
-      }
+    @Override
+    public final void setId(String id) {
+        if (sealed) {
+            throw new IllegalStateException("Context-owned entity ID cannot change");
+        }
+        this.id = Objects.requireNonNull(id, "id");
     }
-  }
 
-  private void replaceComponentInternal(int index, Component replacement) {
-    var previousComponent = components[index];
-
-    if (replacement != previousComponent) {
-      components[index] = replacement;
+    /** Seals the identity of a newly registered context-owned entity. */
+    final void sealId() {
+        Objects.requireNonNull(id, "id");
+        sealed = true;
     }
-  }
 
-  @Override
-  public Component getComponent(int index) {
-    checkIndex(index);
-    return components[index];
-  }
-
-  @Override
-  public Component[] getComponents() {
-    return components.clone();
-  }
-
-  @Override
-  public boolean hasComponent(int index) {
-    if (index >= 0 && index < components.length) {
-      return components[index] != null;
-    } else {
-      return false;
+    /** Permanently retires this logical entity and releases every attached component. */
+    final void retire() {
+        removeAllComponents();
+        retired = true;
     }
-  }
 
-  @Override
-  public boolean hasComponents(int... indices) {
-    for (int index : indices) {
-      if (!hasComponent(index)) {
-        return false;
-      }
+    @Override
+    public ElementPool<Component>[] getComponentPools() {
+        return componentPools == null ? null : componentPools.clone();
     }
-    return true;
-  }
 
-  @Override
-  public boolean hasAnyComponent(int... indices) {
-    for (int index : indices) {
-      if (hasComponent(index)) {
+    @Override
+    public ElementPool<Component> getComponentPool(int index) {
+        checkIndex(index);
+        return componentPools == null ? null : componentPools[index];
+    }
+
+    @Override
+    public void setComponentPools(ElementPool<Component>[] componentPools) {
+        if (this.componentPools == null) {
+            Objects.requireNonNull(componentPools, "componentPools");
+            if (contextInfo == null || componentPools.length != contextInfo.getNumberComponents()) {
+                throw new IllegalArgumentException("Invalid component pool schema");
+            }
+            this.componentPools = componentPools.clone();
+        }
+    }
+
+    @Override
+    public ContextInfo getContextInfo() {
+        return contextInfo;
+    }
+
+    @Override
+    public void setContextInfo(ContextInfo contextInfo) {
+        if (this.contextInfo == null) {
+            this.contextInfo = Objects.requireNonNull(contextInfo, "contextInfo");
+            components = new Component[contextInfo.getNumberComponents()];
+        }
+    }
+
+    @Override
+    public void setComponent(int index, Component component) {
+        requireActive();
+        checkIndex(index);
+        if (components[index] != null) {
+            throw new DuplicatedComponentException();
+        }
+        attach(index, Objects.requireNonNull(component, "component"));
+        components[index] = component;
+    }
+
+    @Override
+    public void removeComponent(int index) {
+        requireActive();
+        checkIndex(index);
+        if (components[index] == null) {
+            throw new ComponentIsNotExistedException();
+        }
+        replaceComponentInternal(index, null);
+    }
+
+    @Override
+    public void replaceComponent(int index, Component component) {
+        requireActive();
+        checkIndex(index);
+        replaceComponentInternal(index, component);
+    }
+
+    private void replaceComponentInternal(int index, Component replacement) {
+        var previous = components[index];
+        if (replacement == previous) {
+            return;
+        }
+        if (replacement != null) {
+            attach(index, replacement);
+        }
+        if (previous != null) {
+            var pool = getComponentPool(index);
+            if (pool instanceof ComponentPool componentPool) {
+                componentPool.release(previous, this);
+            }
+        }
+        components[index] = replacement;
+    }
+
+    private void attach(int index, Component component) {
+        Class<?> expected = contextInfo.getComponentType(index);
+        if (expected == null || !expected.isInstance(component)) {
+            throw new IllegalArgumentException("Component does not match schema index: " + index);
+        }
+        var pool = getComponentPool(index);
+        if (pool instanceof ComponentPool componentPool) {
+            componentPool.claim(component, this);
+        }
+    }
+
+    @Override
+    public Component getComponent(int index) {
+        checkIndex(index);
+        return components[index];
+    }
+
+    @Override
+    public Component[] getComponents() {
+        return components == null ? new Component[0] : components.clone();
+    }
+
+    @Override
+    public boolean hasComponent(int index) {
+        return components != null && index >= 0 && index < components.length && components[index] != null;
+    }
+
+    @Override
+    public boolean hasComponents(int... indices) {
+        for (int index : indices) {
+            if (!hasComponent(index)) {
+                return false;
+            }
+        }
         return true;
-      }
     }
-    return false;
-  }
 
-  @Override
-  public void removeAllComponents() {
-    for (int i = 0; i < components.length; i++) {
-      if (components[i] != null) {
-        replaceComponent(i, null);
-      }
+    @Override
+    public boolean hasAnyComponent(int... indices) {
+        for (int index : indices) {
+            if (hasComponent(index)) {
+                return true;
+            }
+        }
+        return false;
     }
-  }
 
-  @Override
-  public boolean equals(Object o) {
-    if (o == null || getClass() != o.getClass()) {
-      return false;
+    @Override
+    public void removeAllComponents() {
+        if (components != null) {
+            for (int i = 0; i < components.length; i++) {
+                if (components[i] != null) {
+                    replaceComponentInternal(i, null);
+                }
+            }
+        }
     }
-    return this == o;
-  }
 
-  @Override
-  public int hashCode() {
-    return id.hashCode();
-  }
-
-  @Override
-  public void reset() {
-    removeAllComponents();
-  }
-
-  private void checkIndex(int index) {
-    if (index < 0 || index >= components.length) {
-      throw new IndexOutOfBoundsException("Component index: " + index);
+    @Override
+    public final boolean equals(Object other) {
+        return this == other;
     }
-  }
+
+    @Override
+    public final int hashCode() {
+        return System.identityHashCode(this);
+    }
+
+    @Override
+    public void reset() {
+        removeAllComponents();
+    }
+
+    private void requireActive() {
+        if (retired) {
+            throw new IllegalStateException("Entity has retired");
+        }
+    }
+
+    private void checkIndex(int index) {
+        if (components == null || index < 0 || index >= components.length) {
+            throw new IndexOutOfBoundsException("Component index: " + index);
+        }
+    }
 }

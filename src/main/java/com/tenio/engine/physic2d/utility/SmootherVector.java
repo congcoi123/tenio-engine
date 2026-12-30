@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -25,7 +25,6 @@ THE SOFTWARE.
 package com.tenio.engine.physic2d.utility;
 
 import com.tenio.engine.physic2d.math.Vector2;
-
 import java.util.Objects;
 
 /**
@@ -34,6 +33,8 @@ import java.util.Objects;
  * += and / operators overloaded.
  * <br>
  * Example: Used to smooth frame rate calculations.
+ *
+ * @param <T> the vector sample type
  */
 public class SmootherVector<T extends Vector2> {
 
@@ -46,8 +47,8 @@ public class SmootherVector<T extends Vector2> {
      * something like Vector2D(0,0).
      */
     private int nextUpdateSlot;
-    private float sumX;
-    private float sumY;
+    private double sumX;
+    private double sumY;
 
     /**
      * To instantiate a Smoother, pass it the number of samples you want to use in the smoothing,
@@ -60,7 +61,9 @@ public class SmootherVector<T extends Vector2> {
         if (sampleSize <= 0) {
             throw new IllegalArgumentException("sampleSize must be positive");
         }
-        Objects.requireNonNull(zeroValue, "zeroValue");
+        if (!Objects.requireNonNull(zeroValue, "zeroValue").isZero()) {
+            throw new IllegalArgumentException("Expected a zero vector");
+        }
         histories = new Vector2[sampleSize];
         for (int i = 0; i < sampleSize; i++) {
             histories[i] = Vector2.newInstance();
@@ -79,12 +82,13 @@ public class SmootherVector<T extends Vector2> {
     public synchronized T update(T mostRecentValue) {
         Objects.requireNonNull(mostRecentValue, "mostRecentValue");
         var oldest = histories[nextUpdateSlot];
-        sumX -= oldest.x;
-        sumY -= oldest.y;
+        if (!Float.isFinite(mostRecentValue.x) || !Float.isFinite(mostRecentValue.y)) {
+            throw new IllegalArgumentException("Sample must be finite");
+        }
+        sumX += (double) mostRecentValue.x - oldest.x;
+        sumY += (double) mostRecentValue.y - oldest.y;
         oldest.set(mostRecentValue);
-        sumX += oldest.x;
-        sumY += oldest.y;
         nextUpdateSlot = (nextUpdateSlot + 1) % histories.length;
-        return (T) Vector2.valueOf(sumX / histories.length, sumY / histories.length);
+        return (T) Vector2.valueOf((float) (sumX / histories.length), (float) (sumY / histories.length));
     }
 }

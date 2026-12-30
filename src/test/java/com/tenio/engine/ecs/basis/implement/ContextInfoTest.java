@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -31,52 +31,53 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+/** Exercises immutable context schema metadata and its descriptive representation. */
 class ContextInfoTest {
 
-  private ContextInfo contextInfo;
-  private String[] componentNames;
-  private Class<?>[] componentTypes;
+    private ContextInfo contextInfo;
+    private String[] componentNames;
+    private Class<?>[] componentTypes;
 
-  @BeforeEach
-  void setUp() {
-    componentNames = new String[]{"Position", "Velocity", "Animation"};
-    componentTypes = new Class<?>[]{Object.class, Object.class, Object.class};
-    contextInfo = new ContextInfo("GameContext", componentNames, componentTypes, 3);
-  }
+    @BeforeEach
+    void setUp() {
+        componentNames = new String[]{"Position", "Velocity", "Animation"};
+        componentTypes = new Class<?>[]{Object.class, Object.class, Object.class};
+        contextInfo = new ContextInfo("GameContext", componentNames, componentTypes, 3);
+    }
 
-  @Test
-  void testGetName() {
-    assertEquals("GameContext", contextInfo.getName());
-  }
+    @Test
+    void testGetName() {
+        assertEquals("GameContext", contextInfo.getName());
+    }
 
-  @Test
-  void testGetComponentNames() {
-    var names = contextInfo.getComponentNames();
-    assertNotNull(names);
-    assertEquals(3, names.length);
-    assertEquals("Position", names[0]);
-    assertEquals("Velocity", names[1]);
-    assertEquals("Animation", names[2]);
-  }
+    @Test
+    void testGetComponentNames() {
+        var names = contextInfo.getComponentNames();
+        assertNotNull(names);
+        assertEquals(3, names.length);
+        assertEquals("Position", names[0]);
+        assertEquals("Velocity", names[1]);
+        assertEquals("Animation", names[2]);
+    }
 
-  @Test
-  void testGetComponentTypes() {
-    var types = contextInfo.getComponentTypes();
-    assertNotNull(types);
-    assertEquals(3, types.length);
-  }
+    @Test
+    void testGetComponentTypes() {
+        var types = contextInfo.getComponentTypes();
+        assertNotNull(types);
+        assertEquals(3, types.length);
+    }
 
-  @Test
-  void testGetNumberComponents() {
-    assertEquals(3, contextInfo.getNumberComponents());
-  }
+    @Test
+    void testGetNumberComponents() {
+        assertEquals(3, contextInfo.getNumberComponents());
+    }
 
-  @Test
-  void testToString() {
-    String result = contextInfo.toString();
-    assertNotNull(result);
-    assertFalse(result.isEmpty());
-    // should contain the name
-    assertFalse(result.indexOf("GameContext") < 0);
-  }
+    @Test
+    void testToString() {
+        String result = contextInfo.toString();
+        assertNotNull(result);
+        assertFalse(result.isEmpty());
+        // should contain the name
+        assertFalse(result.indexOf("GameContext") < 0);
+    }
 }

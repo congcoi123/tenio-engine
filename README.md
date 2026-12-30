@@ -32,7 +32,7 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#open-world-integration">Open-world integration</a> ·
   <a href="#build-and-benchmark">Build and benchmark</a> ·
-  <a href="./docs/WORLD-REVIEW.md">World audit and benchmarks</a> ·
+  <a href="./docs/WORLD-REVIEW.md">World integration guide</a> ·
   <a href="https://javadoc.io/doc/io.github.congcoi123/tenio-engine">Published API reference</a>
 </p>
 
@@ -42,25 +42,25 @@ or an authoritative open-world zone. It can run independently or alongside TenIO
 
 | Layer | Responsibility |
 | --- | --- |
-| [TenIO Core](https://github.com/congcoi123/tenio-core#readme) | TCP, UDP, WebSocket and HTTP, plus sessions, rooms, command routing, and network operations |
+| [TenIO Core](https://github.com/congcoi123/tenio-core#readme) | Transport providers, players, rooms, command routing, and network operations |
 | TenIO Engine | Game simulation, entity lifecycles, local visibility, and authoritative world-state frames |
 | TenIO Open World (optional) | Durable checkpoints, cross-process entity handoff, and capacity-based zone placement |
-| Game application | Game rules, command validation, game data schema, wire encoding, and session routing |
+| Game application | Game rules, command validation, game data schema, wire encoding, and player routing |
 
 ## Engine features
 
 | Area | Support |
 | --- | --- |
-| Entity-component system (ECS) | Entity and component pools, contexts, and systems for initialization, execution, rendering, and teardown |
+| Entity-component system (ECS) | Fresh entity identities, exact component ownership, bounded pools, and systems for initialization, execution, rendering, and teardown |
 | Finite-state machines (FSM) | Entity states, transitions, and immediate or delayed messages |
-| Heartbeat | A game loop and an ECS adapter for games that use the existing heartbeat API |
+| Heartbeat | Bounded game-loop ownership, delayed messages, and an ECS adapter |
 | 2D physics and debugging | Vectors, geometry, movement and steering utilities, and optional desktop debug rendering |
 | [Open-world simulation](#open-world-integration) | Fixed-step zones, bounded command queues, spatial-hash area of interest (AOI), snapshots, and acknowledged deltas |
 
 ## Open-world integration
 
 The optional `com.tenio.engine.world` package gives each region a `WorldZone`. In a Core-backed
-game, map sessions or rooms to zones and submit validated inputs from your command handlers.
+game, map players or rooms to zones and submit validated inputs from your command handlers.
 
 | Feature | Release status | API and scope |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ game, map sessions or rooms to zones and submit validated inputs from your comma
 | Fixed-timestep simulation | Implemented | `WorldZone` and `ZoneConfig` provide a single writer per zone, bounded command ingress, and capped catch-up. |
 | State synchronization | Implemented | `WorldFrame`, `WorldReplica`, and `InputPrediction` support snapshots, acknowledged deltas, resynchronization, and local input replay. The application supplies the transport. |
 | Persistent world state | Companion module | `tenio-open-world` checkpoints and restores application-defined entity snapshots. |
-| Cross-zone player transfer | Same JVM in Engine | `ZoneDirectory` and `ZoneTransfer` move replicated entity ownership within one JVM. `tenio-open-world` adds durable cross-JVM handoff, with session routing and import handled by the application. |
+| Cross-zone player transfer | Same JVM in Engine | `ZoneDirectory` and `ZoneTransfer` move replicated entity ownership within one JVM. `tenio-open-world` adds durable cross-JVM handoff, with player routing and import handled by the application. |
 | Dynamic zone allocation | Companion module | `tenio-open-world` assigns inactive zones based on live worker capacity and publishes routes after restore. |
 
 1. Choose one clock per zone. Use `schedule(executor)`, drive `advance(nanos)` from an external
@@ -82,23 +82,40 @@ game, map sessions or rooms to zones and submit validated inputs from your comma
    baseline. Reconcile predicted inputs using the authoritative input sequence in the frame.
 4. Validate portal entry on the source writer and call `prepareTransfer`. Submit the request
    through `ZoneTransfer` outside the simulation callback. After a successful transfer, route the
-   session to the destination and open a fresh replication stream.
+   player to the destination and open a fresh replication stream.
 
 Keep authoritative mutations on the zone writer. Monitor command queue pressure, discarded
 elapsed time, and slow observers. Cancel scheduled drivers before closing zones. The
-[world audit](./docs/WORLD-REVIEW.md) details the failure boundaries and remaining limitations.
+[world guide](./docs/WORLD-REVIEW.md) details the failure boundaries and remaining limitations.
 
 ## Build and benchmark
 
+Run correctness checks, tests, and package verification with Java 21 and Maven:
+
 ```sh
-mvn clean test checkstyle:check
-mvn -Dtest=WorldPerformanceTest '-DargLine=-Xms256m -Xmx1g' test
+java verification/CheckClassDocumentation.java
+mvn clean verify -Dgpg.skip=true
+python verification/check-artifacts.py
 ```
 
-The benchmark runs with the regular Maven suite. It compares spatial queries against brute force
-and reports tick latency, allocation, and GC time for spread-out and clustered observers.
-The dense hotspot exceeded the 50 ms tick budget in the measured workload. See the
-[benchmark results](./docs/WORLD-REVIEW.md#measurements) for the setup and measured limits.
+Pressure tests are separate from regular unit tests. Run a quick benchmark (ECS ownership,
+physics queries, and bounded scheduler), or extend it with distributed and dense AOI workloads:
+
+```sh
+bash benchmarks/run.sh --suite quick
+bash benchmarks/run.sh --suite extended
+```
+
+Windows CMD:
+
+```bat
+benchmarks\run.cmd --suite quick
+benchmarks\run.cmd --suite extended
+```
+
+See the [benchmark guide](./benchmarks/README.md) for scenario definitions, execution options,
+measured metrics and interpretation. The workloads are local, headless simulation tests, not
+network capacity guarantees.
 
 ## Project resources
 

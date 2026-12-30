@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -24,17 +24,17 @@ THE SOFTWARE.
 
 package com.tenio.engine.physic2d.common;
 
-import com.tenio.engine.physic2d.graphic.Paint;
-import org.junit.jupiter.api.Test;
-
-import java.awt.*;
-import java.awt.image.BufferedImage;
-
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.tenio.engine.physic2d.graphic.Paint;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import org.junit.jupiter.api.Test;
+
+/** Exercises inverted-coordinate axis-aligned bounds, overlap and debug drawing. */
 class InvertedAabbBox2DTest {
 
     @Test
@@ -112,4 +112,3 @@ class InvertedAabbBox2DTest {
         assertDoesNotThrow(() -> box.render(paint));
     }
 }
-
