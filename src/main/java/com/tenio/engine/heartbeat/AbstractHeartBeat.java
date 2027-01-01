@@ -79,11 +79,11 @@ public abstract class AbstractHeartBeat extends AbstractLogger
     /** Divisor for positioning the CCU label around the panel midpoint. */
     private static final int HORIZONTAL_MIDPOINT_DIVISOR = 2;
 
-    private TreeSet<HeartbeatMessage> listener = new TreeSet<>();
+    private TreeSet<HeartbeatMessage> listener;
     private boolean assigned;
-    private final AtomicBoolean started = new AtomicBoolean();
-    private final ArrayBlockingQueue<Runnable> debugActions = new ArrayBlockingQueue<>(DEBUG_ACTION_CAPACITY);
-    private final Object imageGate = new Object();
+    private final AtomicBoolean started;
+    private final ArrayBlockingQueue<Runnable> debugActions;
+    private final Object imageGate;
     private final int viewWidth;
     private final int viewHeight;
     private BufferedImage frontImage;
@@ -93,9 +93,9 @@ public abstract class AbstractHeartBeat extends AbstractLogger
     private JButton action1;
     private JButton action2;
     private JButton action3;
-    private volatile int currentFps = TARGET_FPS;
+    private volatile int currentFps;
     private volatile int currentCcu;
-    private volatile boolean running = true;
+    private volatile boolean running;
     private volatile boolean paused;
     private volatile boolean debugging;
 
@@ -111,6 +111,12 @@ public abstract class AbstractHeartBeat extends AbstractLogger
      * @param viewHeight debug view height in pixels
      */
     public AbstractHeartBeat(int viewWidth, int viewHeight) {
+        this.listener = new TreeSet<>();
+        this.started = new AtomicBoolean();
+        this.debugActions = new ArrayBlockingQueue<>(DEBUG_ACTION_CAPACITY);
+        this.imageGate = new Object();
+        this.currentFps = TARGET_FPS;
+        this.running = true;
         if (viewWidth < 0 || viewHeight < 0) {
             throw new IllegalArgumentException("Invalid debug view dimensions");
         }

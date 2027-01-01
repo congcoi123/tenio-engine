@@ -37,9 +37,9 @@ public abstract class MoveableEntity extends BaseGameEntity {
     /** Full rotation in degrees. */
     private static final int COMPLETE_ROTATION = 360;
 
-    private final Vector2 velocity = Vector2.newInstance();
-    private final Vector2 heading = Vector2.newInstance();
-    private final Vector2 side = Vector2.newInstance();
+    private final Vector2 velocity;
+    private final Vector2 heading;
+    private final Vector2 side;
     // for entity's mass
     private final float mass;
     // vector for velocity
@@ -78,6 +78,9 @@ public abstract class MoveableEntity extends BaseGameEntity {
                         Vector2 heading, float mass,
                         Vector2 scale, float maxTurnRate, float maxForce) {
         super(0, position.x, position.y, radius);
+        this.velocity = Vector2.newInstance();
+        this.heading = Vector2.newInstance();
+        this.side = Vector2.newInstance();
 
         setVelocity(velocity);
         setScale(scale);

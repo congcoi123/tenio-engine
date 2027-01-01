@@ -36,13 +36,15 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
  */
 public final class ZoneDirectory implements ZoneTransfer {
 
-    private final ConcurrentMap<String, WorldZone> zones = new ConcurrentHashMap<>();
-    private final ReentrantReadWriteLock membership = new ReentrantReadWriteLock();
+    private final ConcurrentMap<String, WorldZone> zones;
+    private final ReentrantReadWriteLock membership;
 
     /**
      * Creates an empty directory.
      */
     public ZoneDirectory() {
+        this.zones = new ConcurrentHashMap<>();
+        this.membership = new ReentrantReadWriteLock();
     }
 
     /**

@@ -38,7 +38,7 @@ public class Telegram implements Comparable<Telegram> {
     private static final double MILLIS_PER_SECOND = TimeUnit.SECONDS.toMillis(1);
     /** FIFO tie breaker for equal display timestamps. */
     private static final AtomicLong SEQUENCE = new AtomicLong();
-    private final long sequence = SEQUENCE.incrementAndGet();
+    private final long sequence;
 
     /**
      * These telegrams will be stored in a priority queue. Therefore, the operator
@@ -77,6 +77,7 @@ public class Telegram implements Comparable<Telegram> {
      * Initialization.
      */
     public Telegram() {
+        this.sequence = SEQUENCE.incrementAndGet();
         createdTime = System.currentTimeMillis() / MILLIS_PER_SECOND;
         delayTime = -1;
         sender = null;
@@ -106,6 +107,7 @@ public class Telegram implements Comparable<Telegram> {
      * @param info      the information
      */
     public Telegram(double delayTime, String sender, String receiver, int type, ExtraMessage info) {
+        this.sequence = SEQUENCE.incrementAndGet();
         createdTime = System.currentTimeMillis() / MILLIS_PER_SECOND;
         this.delayTime = delayTime;
         this.sender = sender;

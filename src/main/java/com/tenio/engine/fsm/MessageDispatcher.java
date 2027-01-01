@@ -54,10 +54,10 @@ public final class MessageDispatcher {
         int byDeadline = MonotonicDeadline.compare(first.deadline, second.deadline);
         return byDeadline != 0 ? byDeadline : Long.compare(first.sequence, second.sequence);
     };
-    private final PriorityQueue<Pending> telegrams = new PriorityQueue<>(ORDER);
+    private final PriorityQueue<Pending> telegrams;
     private final EntityManager entityManager;
-    private final List<MessageListener> messageListeners = new CopyOnWriteArrayList<>();
-    private final AtomicBoolean updating = new AtomicBoolean();
+    private final List<MessageListener> messageListeners;
+    private final AtomicBoolean updating;
     private final LongSupplier clock;
     private final int capacity;
     private final int deliveryBudget;
@@ -86,6 +86,9 @@ public final class MessageDispatcher {
 
     /** Supplies a deterministic clock for package-level tests. */
     MessageDispatcher(EntityManager manager, int capacity, int deliveryBudget, LongSupplier clock) {
+        this.telegrams = new PriorityQueue<>(ORDER);
+        this.messageListeners = new CopyOnWriteArrayList<>();
+        this.updating = new AtomicBoolean();
         entityManager = Objects.requireNonNull(manager, "manager");
         this.clock = Objects.requireNonNull(clock, "clock");
         if (capacity <= 0 || deliveryBudget <= 0) {

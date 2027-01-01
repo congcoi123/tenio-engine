@@ -98,6 +98,9 @@ mvn clean verify -Dgpg.skip=true
 python verification/check-artifacts.py
 ```
 
+The normal Maven suite enforces constructor-owned instance initialization and guarded Common
+logger calls with `SourceConventionTest`. See [contributor checklist](./CHECKLIST.md).
+
 Pressure tests are separate from regular unit tests. Run a quick benchmark (ECS ownership,
 physics queries, and bounded scheduler), or extend it with distributed and dense AOI workloads:
 

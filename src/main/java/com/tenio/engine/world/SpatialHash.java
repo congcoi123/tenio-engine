@@ -45,8 +45,8 @@ public final class SpatialHash {
     private static final int COLUMN_HASH_ROTATION = 13;
 
     private final double cellSize;
-    private final Map<Long, Slot> entities = new HashMap<>();
-    private final Map<Long, ArrayList<Slot>> cells = new HashMap<>();
+    private final Map<Long, Slot> entities;
+    private final Map<Long, ArrayList<Slot>> cells;
 
     /**
      * Creates an empty index.
@@ -54,6 +54,8 @@ public final class SpatialHash {
      * @param cellSize positive finite width and height of a grid cell
      */
     public SpatialHash(float cellSize) {
+        this.entities = new HashMap<>();
+        this.cells = new HashMap<>();
         if (!Float.isFinite(cellSize) || cellSize <= 0) {
             throw new IllegalArgumentException("cellSize must be positive and finite");
         }

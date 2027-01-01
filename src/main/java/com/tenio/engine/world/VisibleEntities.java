@@ -43,9 +43,15 @@ final class VisibleEntities {
     /** Hash avalanche multiplication constant. */
     private static final long ID_HASH_MULTIPLIER = 0xff51afd7ed558ccdL;
 
-    private WorldEntity[] entries = new WorldEntity[INITIAL_ENTRY_CAPACITY];
-    private int[] buckets = new int[INITIAL_ENTRY_CAPACITY * BUCKETS_PER_ENTRY];
+    private WorldEntity[] entries;
+    private int[] buckets;
     private int size;
+
+    /** Creates an empty dense membership table and its index. */
+    VisibleEntities() {
+        this.entries = new WorldEntity[INITIAL_ENTRY_CAPACITY];
+        this.buckets = new int[INITIAL_ENTRY_CAPACITY * BUCKETS_PER_ENTRY];
+    }
 
     void add(WorldEntity state) {
         if (size == entries.length) {

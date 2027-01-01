@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Initialize named instance-owned state in constructors and enforce guarded Common logger usage
+  with normal Maven source convention tests.
+
 - Require an exact, non-null owner when releasing an attached pooled component.
 
 ## 0.0.1 2021-10-14 Feature release

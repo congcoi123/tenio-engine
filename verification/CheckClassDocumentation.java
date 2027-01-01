@@ -320,6 +320,11 @@ public final class CheckClassDocumentation {
         private int packagePrivateTestTypes;
         private int qualifiedNameConflicts;
         private int documentedConstants;
-        private final List<String> errors = new ArrayList<>();
+        private final List<String> errors;
+
+        /** Creates the collection for actionable source diagnostics. */
+        private Inventory() {
+            this.errors = new ArrayList<>();
+        }
     }
 }

@@ -48,7 +48,7 @@ public final class HeartBeatManagerImpl extends SystemLogger implements HeartBea
     private static final int DEFAULT_MESSAGE_CAPACITY = 1024;
     private final int messageCapacity;
     @GuardedBy("this")
-    private final Map<String, Registration> registrations = new HashMap<>();
+    private final Map<String, Registration> registrations;
     @GuardedBy("this")
     private int capacity;
     @GuardedBy("this")
@@ -66,6 +66,7 @@ public final class HeartBeatManagerImpl extends SystemLogger implements HeartBea
      * @since 1.1.0
      */
     public HeartBeatManagerImpl(int messageCapacity) {
+        this.registrations = new HashMap<>();
         if (messageCapacity <= 0) {
             throw new IllegalArgumentException("Message capacity must be positive");
         }
@@ -217,11 +218,12 @@ public final class HeartBeatManagerImpl extends SystemLogger implements HeartBea
     private static final class Registration {
 
         private final AbstractHeartBeat heartbeat;
-        private final TreeSet<HeartbeatMessage> messages = new TreeSet<>();
+        private final TreeSet<HeartbeatMessage> messages;
         private Thread thread;
         private boolean stopping;
 
         private Registration(AbstractHeartBeat heartbeat) {
+            this.messages = new TreeSet<>();
             this.heartbeat = heartbeat;
         }
     }

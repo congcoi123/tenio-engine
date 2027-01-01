@@ -36,10 +36,12 @@ import java.util.List;
 public final class Matrix3 {
 
     // The temporary object for calculations
-    private final Matrix matrix = new Matrix();
-    private final Matrix tempMatrix = new Matrix();
+    private final Matrix matrix;
+    private final Matrix tempMatrix;
 
     private Matrix3() {
+        this.matrix = new Matrix();
+        this.tempMatrix = new Matrix();
         // initialize the matrix to an identity matrix
         initialize();
     }

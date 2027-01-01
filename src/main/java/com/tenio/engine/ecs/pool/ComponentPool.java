@@ -51,9 +51,9 @@ public final class ComponentPool extends SystemLogger implements ElementPool<Com
     private final Constructor<? extends Component> constructor;
     private final int maximumCapacity;
     @GuardedBy("this")
-    private final Map<Component, Lease> components = new IdentityHashMap<>();
+    private final Map<Component, Lease> components;
     @GuardedBy("this")
-    private final ArrayDeque<Component> available = new ArrayDeque<>();
+    private final ArrayDeque<Component> available;
 
     /**
      * Constructs a pool for one component type.
@@ -72,6 +72,8 @@ public final class ComponentPool extends SystemLogger implements ElementPool<Com
      * @since 1.1.0
      */
     public ComponentPool(Class<?> clazz, int maximumCapacity) {
+        this.components = new IdentityHashMap<>();
+        this.available = new ArrayDeque<>();
         Objects.requireNonNull(clazz, "clazz");
         if (!Component.class.isAssignableFrom(clazz) || maximumCapacity <= 0) {
             throw new IllegalArgumentException("Invalid component pool type or capacity");

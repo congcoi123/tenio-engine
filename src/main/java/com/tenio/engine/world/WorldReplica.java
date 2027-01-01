@@ -35,7 +35,7 @@ import java.util.UUID;
  */
 public final class WorldReplica {
 
-    private final Map<Long, WorldEntity> entities = new HashMap<>();
+    private final Map<Long, WorldEntity> entities;
     private final UUID stream;
     private long revision;
     private long tick;
@@ -47,6 +47,7 @@ public final class WorldReplica {
      * @param stream expected stream
      */
     public WorldReplica(UUID stream) {
+        this.entities = new HashMap<>();
         this.stream = Objects.requireNonNull(stream, "stream");
     }
 

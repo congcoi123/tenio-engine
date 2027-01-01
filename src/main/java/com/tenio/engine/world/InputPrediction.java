@@ -37,7 +37,7 @@ import java.util.function.BiFunction;
 public final class InputPrediction<T> {
 
     private final int capacity;
-    private final ArrayDeque<Input<T>> inputs = new ArrayDeque<>();
+    private final ArrayDeque<Input<T>> inputs;
     private final BiFunction<WorldEntity, T, WorldEntity> reducer;
     private WorldEntity predicted;
     private long lastSequence;
@@ -52,6 +52,7 @@ public final class InputPrediction<T> {
      */
     public InputPrediction(WorldEntity initial, int capacity,
                            BiFunction<WorldEntity, T, WorldEntity> reducer) {
+        this.inputs = new ArrayDeque<>();
         if (capacity <= 0) {
             throw new IllegalArgumentException("Expected a positive prediction capacity");
         }

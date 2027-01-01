@@ -56,11 +56,11 @@ public final class WorldZone implements AutoCloseable {
     private final String id;
     private final ZoneConfig config;
     private final SpatialHash entities;
-    private final ArrayDeque<Consumer<WorldZone>> commands = new ArrayDeque<>();
-    private final Map<UUID, ObserverStream> observers = new HashMap<>();
-    private final Object submissionGate = new Object();
-    private final ReentrantLock stepLock = new ReentrantLock();
-    private final AtomicBoolean advancing = new AtomicBoolean();
+    private final ArrayDeque<Consumer<WorldZone>> commands;
+    private final Map<UUID, ObserverStream> observers;
+    private final Object submissionGate;
+    private final ReentrantLock stepLock;
+    private final AtomicBoolean advancing;
     private final Simulation simulation;
     private final Consumer<WorldZone> afterStep;
     private final float deltaSeconds;
@@ -94,6 +94,11 @@ public final class WorldZone implements AutoCloseable {
      */
     public WorldZone(String id, ZoneConfig config, Simulation simulation,
                      Consumer<WorldZone> afterStep) {
+        this.commands = new ArrayDeque<>();
+        this.observers = new HashMap<>();
+        this.submissionGate = new Object();
+        this.stepLock = new ReentrantLock();
+        this.advancing = new AtomicBoolean();
         this.id = Objects.requireNonNull(id, "id");
         if (id.isBlank()) {
             throw new IllegalArgumentException("Expected a nonblank zone ID");

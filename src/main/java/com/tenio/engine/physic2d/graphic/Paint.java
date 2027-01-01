@@ -49,14 +49,14 @@ public final class Paint {
     private static final ThreadLocal<Paint> INSTANCES = ThreadLocal.withInitial(Paint::new);
 
     // These objects for temporary calculations
-    private final Vector2 temp1 = Vector2.newInstance();
-    private final Vector2 temp2 = Vector2.newInstance();
-    private final Vector2 temp3 = Vector2.newInstance();
-    private final Vector2 temp4 = Vector2.newInstance();
+    private final Vector2 temp1;
+    private final Vector2 temp2;
+    private final Vector2 temp3;
+    private final Vector2 temp4;
     /**
      * It is used for rendering an object in shape.
      */
-    private final Polygon polygon = new Polygon();
+    private final Polygon polygon;
     private final Color bgTextColor;
     private Graphics brush;
     private Color penColor;
@@ -68,6 +68,11 @@ public final class Paint {
     private Color textColor;
 
     private Paint() {
+        this.temp1 = Vector2.newInstance();
+        this.temp2 = Vector2.newInstance();
+        this.temp3 = Vector2.newInstance();
+        this.temp4 = Vector2.newInstance();
+        this.polygon = new Polygon();
         brush = null;
         penColor = Color.BLACK;
         bgColor = null;

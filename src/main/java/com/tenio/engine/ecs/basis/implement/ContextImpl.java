@@ -48,7 +48,7 @@ public class ContextImpl<T extends EntityImpl> implements Context<T> {
 
     /** Maximum active entities in a default context. */
     private static final int DEFAULT_ENTITY_CAPACITY = 65_536;
-    private final Map<String, T> entities = new LinkedHashMap<>();
+    private final Map<String, T> entities;
     private final ContextInfo contextInfo;
     private final Constructor<T> constructor;
     private final ElementPool<Component>[] componentPools;
@@ -73,6 +73,7 @@ public class ContextImpl<T extends EntityImpl> implements Context<T> {
      * @since 1.1.0
      */
     public ContextImpl(ContextInfo contextInfo, Class<T> clazz, int entityCapacity) {
+        this.entities = new LinkedHashMap<>();
         this.contextInfo = Objects.requireNonNull(contextInfo, "contextInfo");
         if (entityCapacity <= 0 || entityCapacity == Integer.MAX_VALUE) {
             throw new IllegalArgumentException("Entity capacity must be positive");

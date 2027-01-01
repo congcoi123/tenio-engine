@@ -41,10 +41,11 @@ public final class EntityManager extends SystemLogger {
 
     /** Creates an empty entity registry for the simulation owner. */
     public EntityManager() {
+        this.entities = new ConcurrentHashMap<>();
     }
 
 
-    private final Map<String, Registration> entities = new ConcurrentHashMap<>();
+    private final Map<String, Registration> entities;
 
     /**
      * Registers an entity without replacing an existing ID.

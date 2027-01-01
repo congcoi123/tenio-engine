@@ -50,12 +50,13 @@ public final class Systems
     /**
      * Check if systems is running or not.
      */
-    private volatile boolean flagRunning = true;
+    private volatile boolean flagRunning;
 
     /**
      * Creates a new systems instance.
      */
     public Systems() {
+        this.flagRunning = true;
         initializeSystems = new CopyOnWriteArrayList<>();
         executeSystems = new CopyOnWriteArrayList<>();
         renderSystems = new CopyOnWriteArrayList<>();

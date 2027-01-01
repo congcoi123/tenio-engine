@@ -53,8 +53,8 @@ public final class EntityPool extends SystemLogger implements ElementPool<Entity
     private final Constructor<? extends EntityImpl> constructor;
     private final ContextInfo contextInfo;
     private final int maximumCapacity;
-    private final Map<Entity, Boolean> elements = new IdentityHashMap<>();
-    private final ArrayDeque<Entity> available = new ArrayDeque<>();
+    private final Map<Entity, Boolean> elements;
+    private final ArrayDeque<Entity> available;
 
     /**
      * Creates bounded storage for explicitly borrowed entities.
@@ -75,6 +75,8 @@ public final class EntityPool extends SystemLogger implements ElementPool<Entity
      * @since 1.1.0
      */
     public EntityPool(Class<? extends EntityImpl> clazz, ContextInfo contextInfo, int maximumCapacity) {
+        this.elements = new IdentityHashMap<>();
+        this.available = new ArrayDeque<>();
         this.contextInfo = Objects.requireNonNull(contextInfo, "contextInfo");
         if (maximumCapacity <= 0) {
             throw new IllegalArgumentException("Entity pool capacity must be positive");

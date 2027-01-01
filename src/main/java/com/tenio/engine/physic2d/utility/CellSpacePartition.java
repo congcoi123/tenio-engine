@@ -48,13 +48,13 @@ public class CellSpacePartition<T extends BaseGameEntity> implements Renderable 
     private static final int MAX_GRID_CELLS = 1_000_000;
     private final List<Cell<T>> cells;
     private final List<T> neighbors;
-    private final Map<T, Integer> membership = new IdentityHashMap<>();
+    private final Map<T, Integer> membership;
     private final float spaceWidth;
     private final float spaceHeight;
     private final int numCellsX;
     private final int numCellsY;
     private final int maxEntities;
-    private int neighborIndex = -1;
+    private int neighborIndex;
 
     /**
      * Constructs a bounded grid. Positions outside the rectangular grid are assigned edge cells.
@@ -66,6 +66,8 @@ public class CellSpacePartition<T extends BaseGameEntity> implements Renderable 
      * @param maxEntities maximum registered entities
      */
     public CellSpacePartition(float width, float height, int cellsX, int cellsY, int maxEntities) {
+        this.membership = new IdentityHashMap<>();
+        this.neighborIndex = -1;
         if (!Float.isFinite(width) || !Float.isFinite(height) || width <= 0 || height <= 0
                 || cellsX <= 0 || cellsY <= 0 || maxEntities < 0
                 || (long) cellsX * cellsY > MAX_GRID_CELLS) {

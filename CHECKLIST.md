@@ -1,6 +1,7 @@
 ## CHECK LIST
 
 ### Before creating a new Pull Request (PR)
+- [x] Keeps instance initialization in terminal constructors and guards Common logger calls by level.
 - [x] Implements test cases and make sure the *Coverage* covers more than 50% the source code  
 - [x] Writes *java-docs* for every classes, public methods, enumeration values, open-module, important variables  
 - [x] Executes command *mvn clean install* to run the *checkstyle* process  

@@ -37,7 +37,7 @@ import com.tenio.engine.physic2d.graphic.Paint;
  */
 public class EcsHeartBeat extends AbstractHeartBeat {
 
-    private final Systems systems = new Systems();
+    private final Systems systems;
 
     /**
      * Creates an ECS heartbeat with an optional desktop debug viewport.
@@ -47,6 +47,7 @@ public class EcsHeartBeat extends AbstractHeartBeat {
      */
     public EcsHeartBeat(int viewWidth, int viewHeight) {
         super(viewWidth, viewHeight);
+        this.systems = new Systems();
     }
 
     /**

@@ -35,7 +35,7 @@ import java.util.function.Predicate;
  */
 final class ObserverStream implements Consumer<WorldEntity> {
 
-    final UUID id = UUID.randomUUID();
+    final UUID id;
     final long anchor;
     final Object incarnation;
     final float radius;
@@ -44,10 +44,13 @@ final class ObserverStream implements Consumer<WorldEntity> {
     private long revision;
     private long acknowledged;
     private WorldFrame pending;
-    private VisibleEntities known = new VisibleEntities();
-    private VisibleEntities visible = new VisibleEntities();
+    private VisibleEntities known;
+    private VisibleEntities visible;
 
     ObserverStream(long anchor, Object incarnation, float radius, Predicate<WorldEntity> filter) {
+        this.id = UUID.randomUUID();
+        this.known = new VisibleEntities();
+        this.visible = new VisibleEntities();
         this.anchor = anchor;
         this.incarnation = incarnation;
         this.radius = radius;

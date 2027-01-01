@@ -38,12 +38,12 @@ public abstract class BaseGameEntity extends AbstractEntity {
      * Using this vector for temporary calculation, so the change of this vector
      * does not affect to current instance.
      */
-    private final Vector2 position = Vector2.newInstance();
+    private final Vector2 position;
     /**
      * Using this vector for temporary calculation, so the change of this vector
      * does not affect to current instance.
      */
-    private final Vector2 scale = Vector2.newInstance();
+    private final Vector2 scale;
     /**
      * Every entity has a type associated with it (health, troll, ammo, etc.).
      */
@@ -68,6 +68,8 @@ public abstract class BaseGameEntity extends AbstractEntity {
      * Creates an entity at the origin with unit scale and no bounding radius.
      */
     protected BaseGameEntity() {
+        this.position = Vector2.newInstance();
+        this.scale = Vector2.newInstance();
         boundingRadius = 0;
         positionX = 0;
         positionY = 0;
