@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -31,124 +31,125 @@ import com.tenio.common.pool.ElementPool;
 import com.tenio.engine.ecs.basis.Entity;
 import com.tenio.engine.ecs.basis.implement.ContextInfo;
 import com.tenio.engine.ecs.basis.implement.EntityImpl;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
-import java.util.Arrays;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import javax.annotation.concurrent.GuardedBy;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
- * The object pool mechanism for {@link Entity}.
+ * Explicitly borrowed, bounded entity storage. Each checkout receives a new logical ID. Never
+ * retain an entity reference after repayment. Contexts expose long-lived identity handles and
+ * therefore allocate fresh logical entities rather than recycling an exposed Java object.
  */
 public final class EntityPool extends SystemLogger implements ElementPool<Entity> {
 
-  private final Class<? extends EntityImpl> clazz;
-  private final ContextInfo contextInfo;
-  @GuardedBy("this")
-  private Entity[] pool;
-  @GuardedBy("this")
-  private boolean[] used;
+    /** Default maximum allocated entities in an explicit pool. */
+    private static final int DEFAULT_MAX_CAPACITY = 65_536;
+    private final Constructor<? extends EntityImpl> constructor;
+    private final ContextInfo contextInfo;
+    private final int maximumCapacity;
+    private final Map<Entity, Boolean> elements;
+    private final ArrayDeque<Entity> available;
 
-  /**
-   * Initialization.
-   *
-   * @param clazz       the class of element
-   * @param contextInfo the context information
-   */
-  public EntityPool(Class<? extends EntityImpl> clazz, ContextInfo contextInfo) {
-    this.clazz = clazz;
-    this.contextInfo = contextInfo;
-    pool = new Entity[CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL];
-    used = new boolean[CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL];
-
-    for (int i = 0; i < pool.length; i++) {
-      pool[i] = createElement();
-    }
-  }
-
-  @Override
-  public synchronized Entity get() {
-    for (int i = 0; i < used.length; i++) {
-      if (!used[i]) {
-        used[i] = true;
-        return pool[i];
-      }
-    }
-    // If we got here, then all the Elements are in use. We will
-    // increase the number in our pool by @ADD_ELEMENT_POOL (arbitrary value for
-    // illustration purposes).
-    var oldUsed = used;
-    used = new boolean[oldUsed.length + CommonConstant.ADDITIONAL_NUMBER_ELEMENTS_POOL];
-    System.arraycopy(oldUsed, 0, used, 0, oldUsed.length);
-
-    var oldPool = pool;
-    pool = new Entity[oldPool.length + CommonConstant.ADDITIONAL_NUMBER_ELEMENTS_POOL];
-    System.arraycopy(oldPool, 0, pool, 0, oldPool.length);
-
-    for (int i = oldPool.length; i < pool.length; i++) {
-      pool[i] = createElement();
+    /**
+     * Creates bounded storage for explicitly borrowed entities.
+     *
+     * @param clazz entity implementation with an accessible no-argument constructor
+     * @param contextInfo component schema
+     */
+    public EntityPool(Class<? extends EntityImpl> clazz, ContextInfo contextInfo) {
+        this(clazz, contextInfo, DEFAULT_MAX_CAPACITY);
     }
 
-    if (isInfoEnabled()) {
-      info("COMPONENT POOL", buildgen("Increase the number of elements by ",
-          CommonConstant.ADDITIONAL_NUMBER_ELEMENTS_POOL, " to ", used.length));
-    }
-
-    used[oldPool.length] = true;
-    return pool[oldPool.length];
-  }
-
-  @Override
-  public synchronized void repay(Entity element) {
-    Objects.requireNonNull(element, "element");
-    for (int i = 0; i < pool.length; i++) {
-      if (pool[i] == element) {
-        if (!used[i]) {
-          throw new NullElementPoolException("Element was already repaid: " + element);
+    /**
+     * Creates explicitly bounded entity storage.
+     *
+     * @param clazz entity implementation with an accessible no-argument constructor
+     * @param contextInfo component schema
+     * @param maximumCapacity maximum allocated entities
+     * @since 1.1.0
+     */
+    public EntityPool(Class<? extends EntityImpl> clazz, ContextInfo contextInfo, int maximumCapacity) {
+        this.elements = new IdentityHashMap<>();
+        this.available = new ArrayDeque<>();
+        this.contextInfo = Objects.requireNonNull(contextInfo, "contextInfo");
+        if (maximumCapacity <= 0) {
+            throw new IllegalArgumentException("Entity pool capacity must be positive");
         }
-        used[i] = false;
+        try {
+            constructor = Objects.requireNonNull(clazz, "clazz").getDeclaredConstructor();
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalArgumentException("Cannot create pooled entity", exception);
+        }
+        this.maximumCapacity = maximumCapacity;
+        grow(Math.min(maximumCapacity, CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL));
+    }
+
+    @Override
+    public synchronized Entity get() {
+        if (available.isEmpty()) {
+            int remaining = maximumCapacity - elements.size();
+            if (remaining <= 0) {
+                throw new RejectedExecutionException("Entity pool is full");
+            }
+            grow(Math.min(remaining, CommonConstant.ADDITIONAL_NUMBER_ELEMENTS_POOL));
+        }
+        var entity = available.removeFirst();
+        entity.setId(UUID.randomUUID().toString());
+        elements.put(entity, true);
+        return entity;
+    }
+
+    @Override
+    public synchronized void repay(Entity element) {
+        if (!Boolean.TRUE.equals(elements.get(Objects.requireNonNull(element, "element")))) {
+            throw new NullElementPoolException("Entity is not borrowed");
+        }
         element.reset();
-        return;
-      }
-    }
-    throw new NullElementPoolException(element.toString());
-  }
-
-  @Override
-  public synchronized void cleanup() {
-    for (var element : pool) {
-      element.reset();
-    }
-    Arrays.fill(used, false);
-  }
-
-  @Override
-  public synchronized int getPoolSize() {
-    return (pool.length == used.length) ? pool.length : -1;
-  }
-
-  @Override
-  public synchronized int getAvailableSlot() {
-    int slot = 0;
-    for (boolean b : used) {
-      if (!b) {
-        slot++;
-      }
+        elements.put(element, false);
+        available.addFirst(element);
     }
 
-    return slot;
-  }
-
-  private Entity createElement() {
-    try {
-      var entity = clazz.getDeclaredConstructor().newInstance();
-      entity.setId(UUID.randomUUID().toString());
-      entity.setContextInfo(contextInfo);
-      return entity;
-    } catch (InstantiationException | IllegalAccessException | IllegalArgumentException
-        | InvocationTargetException | NoSuchMethodException | SecurityException exception) {
-      throw new IllegalArgumentException("Cannot create pooled entity: " + clazz.getName(),
-          exception);
+    /** Returns all elements; callers must stop accessing borrowed references before cleanup. */
+    @Override
+    public synchronized void cleanup() {
+        available.clear();
+        for (var element : elements.keySet()) {
+            element.reset();
+            elements.put(element, false);
+            available.addLast(element);
+        }
     }
-  }
+
+    @Override
+    public synchronized int getPoolSize() {
+        return elements.size();
+    }
+
+    @Override
+    public synchronized int getAvailableSlot() {
+        return available.size();
+    }
+
+    private void grow(int count) {
+        var added = new ArrayList<Entity>(count);
+        try {
+            for (int i = 0; i < count; i++) {
+                var entity = constructor.newInstance();
+                entity.setContextInfo(contextInfo);
+                added.add(entity);
+            }
+        } catch (InstantiationException | IllegalAccessException | InvocationTargetException failure) {
+            throw new IllegalArgumentException("Cannot create pooled entity", failure);
+        }
+        for (var element : added) {
+            elements.put(element, false);
+            available.addLast(element);
+        }
+    }
 }

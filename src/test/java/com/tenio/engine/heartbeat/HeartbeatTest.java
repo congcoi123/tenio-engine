@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -34,92 +34,94 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+/** Exercises heartbeat-manager creation, message admission, cancellation and reset. */
 class HeartbeatTest {
 
-  private HeartBeatManagerImpl manager;
+    private HeartBeatManagerImpl manager;
 
-  @BeforeEach
-  void setUp() throws Exception {
-    manager = new HeartBeatManagerImpl();
-    manager.initialize(2);
-  }
+    @BeforeEach
+    void setUp() throws Exception {
+        manager = new HeartBeatManagerImpl();
+        manager.initialize(2);
+    }
 
-  @AfterEach
-  void tearDown() {
-    manager.clear();
-  }
+    @AfterEach
+    void tearDown() {
+        manager.clear();
+    }
 
-  @Test
-  void testContainsReturnsFalseForUnknownId() {
-    assertFalse(manager.contains("unknown"));
-  }
+    @Test
+    void testContainsReturnsFalseForUnknownId() {
+        assertFalse(manager.contains("unknown"));
+    }
 
-  @Test
-  void testCreateShouldRegisterHeartbeat() {
-    manager.create("hb1", new TestHeartBeat());
-    assertTrue(manager.contains("hb1"));
-  }
+    @Test
+    void testCreateShouldRegisterHeartbeat() {
+        manager.create("hb1", new TestHeartBeat());
+        assertTrue(manager.contains("hb1"));
+    }
 
-  @Test
-  void testDisposeShouldUnregisterHeartbeat() {
-    manager.create("hb1", new TestHeartBeat());
-    manager.dispose("hb1");
-    assertFalse(manager.contains("hb1"));
-  }
+    @Test
+    void testDisposeShouldUnregisterHeartbeat() {
+        manager.create("hb1", new TestHeartBeat());
+        manager.dispose("hb1");
+        assertFalse(manager.contains("hb1"));
+    }
 
-  @Test
-  void testDisposeWithUnknownIdShouldNotThrow() {
-    assertDoesNotThrow(() -> manager.dispose("nonexistent"));
-  }
+    @Test
+    void testDisposeWithUnknownIdShouldNotThrow() {
+        assertDoesNotThrow(() -> manager.dispose("nonexistent"));
+    }
 
-  @Test
-  void testClearShouldNotThrow() {
-    manager.create("hb1", new TestHeartBeat());
-    assertDoesNotThrow(() -> manager.clear());
-  }
+    @Test
+    void testClearShouldNotThrow() {
+        manager.create("hb1", new TestHeartBeat());
+        assertDoesNotThrow(() -> manager.clear());
+    }
 
-  @Test
-  void testSendMessageWithDelayShouldSucceed() {
-    manager.create("hb1", new TestHeartBeat());
-    assertDoesNotThrow(() -> manager.sendMessage("hb1", null, 0.5));
-  }
+    @Test
+    void testSendMessageWithDelayShouldSucceed() {
+        manager.create("hb1", new TestHeartBeat());
+        assertDoesNotThrow(() -> manager.sendMessage("hb1", null, 0.5));
+    }
 
-  @Test
-  void testSendMessageWithoutDelayShouldSucceed() {
-    manager.create("hb1", new TestHeartBeat());
-    assertDoesNotThrow(() -> manager.sendMessage("hb1", null));
-  }
+    @Test
+    void testSendMessageWithoutDelayShouldSucceed() {
+        manager.create("hb1", new TestHeartBeat());
+        assertDoesNotThrow(() -> manager.sendMessage("hb1", null));
+    }
 
-  private static class TestHeartBeat extends AbstractHeartBeat {
+    /** Headless no-op callback fixture used to exercise heartbeat registration. */
+    private static class TestHeartBeat extends AbstractHeartBeat {
 
-    @Override
-    protected void onCreate() {}
+        @Override
+        protected void onCreate() {}
 
-    @Override
-    protected void onMessage(ExtraMessage message) {}
+        @Override
+        protected void onMessage(ExtraMessage message) {}
 
-    @Override
-    protected void onUpdate(float deltaTime) {}
+        @Override
+        protected void onUpdate(float deltaTime) {}
 
-    @Override
-    protected void onRender(Paint paint) {}
+        @Override
+        protected void onRender(Paint paint) {}
 
-    @Override
-    protected void onPause() {}
+        @Override
+        protected void onPause() {}
 
-    @Override
-    protected void onResume() {}
+        @Override
+        protected void onResume() {}
 
-    @Override
-    protected void onDispose() {}
+        @Override
+        protected void onDispose() {}
 
-    @Override
-    protected void onAction1() {}
+        @Override
+        protected void onAction1() {}
 
-    @Override
-    protected void onAction2() {}
+        @Override
+        protected void onAction2() {}
 
-    @Override
-    protected void onAction3() {}
-  }
+        @Override
+        protected void onAction3() {}
+    }
 }

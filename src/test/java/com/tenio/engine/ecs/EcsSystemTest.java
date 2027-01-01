@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -36,65 +36,66 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+/** Exercises ECS system registration and execution lifecycle ordering. */
 class EcsSystemTest {
 
-  private Systems systems;
-  private TestSystem testSystem;
+    private Systems systems;
+    private TestSystem testSystem;
 
-  @BeforeEach
-  public void initialize() {
-    systems = new Systems();
+    @BeforeEach
+    public void initialize() {
+        systems = new Systems();
 
-    var info = new ContextInfo("Game", GameComponent.getComponentNames(),
-        GameComponent.getComponentTypes(), GameComponent.getNumberComponents());
-    var context = new GameContext(info);
+        var info = new ContextInfo("Game", GameComponent.getComponentNames(),
+                GameComponent.getComponentTypes(), GameComponent.getNumberComponents());
+        var context = new GameContext(info);
 
-    testSystem = new TestSystem(context);
+        testSystem = new TestSystem(context);
 
-    systems.add(testSystem);
-  }
+        systems.add(testSystem);
+    }
 
-  @AfterEach
-  public void tearDown() {
-    systems.clearSystems();
-  }
+    @AfterEach
+    public void tearDown() {
+        systems.clearSystems();
+    }
 
-  @Test
-  public void allTestSystemMethodsShouldBeRun() {
-    systems.initialize();
-    systems.execute(1);
-    systems.render(null);
-    systems.tearDown();
+    @Test
+    public void allTestSystemMethodsShouldBeRun() {
+        systems.initialize();
+        systems.execute(1);
+        systems.render(null);
+        systems.tearDown();
 
-    assertAll("runTestSystemMethods", () -> Assertions.assertTrue(testSystem.isInitialized()),
-        () -> Assertions.assertTrue(testSystem.isExecuted()),
-        () -> Assertions.assertTrue(testSystem.isRendered()),
-        () -> Assertions.assertTrue(testSystem.isTearDown()));
-  }
+        assertAll("runTestSystemMethods", () -> Assertions.assertTrue(testSystem.isInitialized()),
+                () -> Assertions.assertTrue(testSystem.isExecuted()),
+                () -> Assertions.assertTrue(testSystem.isRendered()),
+                () -> Assertions.assertTrue(testSystem.isTearDown()));
+    }
 
-  @Test
-  public void isRunningShouldBeTrueByDefault() {
-    Assertions.assertTrue(systems.isRunning());
-  }
+    @Test
+    public void isRunningShouldBeTrueByDefault() {
+        Assertions.assertTrue(systems.isRunning());
+    }
 
-  @Test
-  public void getContextShouldReturnContext() {
-    Assertions.assertNotNull(testSystem.getContext());
-  }
+    @Test
+    public void getContextShouldReturnContext() {
+        Assertions.assertNotNull(testSystem.getContext());
+    }
 
-  @Test
-  public void pauseSystemShouldReturnTrueValue() {
-    systems.initialize();
+    @Test
+    public void pauseSystemShouldReturnTrueValue() {
+        systems.initialize();
 
-    systems.paused(true);
+        systems.paused(true);
 
-    systems.execute(1);
-    systems.render(null);
-    systems.tearDown();
+        systems.execute(1);
+        systems.render(null);
+        systems.tearDown();
 
-    assertAll("pauseSystem", () -> Assertions.assertTrue(testSystem.isInitialized()),
-        () -> Assertions.assertFalse(testSystem.isExecuted()),
-        () -> Assertions.assertFalse(testSystem.isRendered()),
-        () -> Assertions.assertTrue(testSystem.isTearDown()));
-  }
+        assertAll("pauseSystem", () -> Assertions.assertTrue(testSystem.isInitialized()),
+                () -> Assertions.assertFalse(testSystem.isExecuted()),
+                () -> Assertions.assertFalse(testSystem.isRendered()),
+                () -> Assertions.assertTrue(testSystem.isTearDown()));
+    }
 }

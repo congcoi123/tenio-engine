@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -33,56 +33,57 @@ import com.tenio.engine.ecs.system.TearDownSystem;
 import com.tenio.engine.ecs.system.implement.AbstractSystem;
 import com.tenio.engine.physic2d.graphic.Paint;
 
+/** Records initialization, execution, rendering and teardown for lifecycle assertions. */
 public final class TestSystem extends AbstractSystem<GameEntity>
-    implements InitializeSystem, ExecuteSystem, RenderSystem, TearDownSystem {
+        implements InitializeSystem, ExecuteSystem, RenderSystem, TearDownSystem {
 
-  private boolean flagInitialize;
-  private boolean flagExecute;
-  private boolean flagRender;
-  private boolean flagTearDown;
+    private boolean flagInitialize;
+    private boolean flagExecute;
+    private boolean flagRender;
+    private boolean flagTearDown;
 
-  public TestSystem(Context<GameEntity> context) {
-    super(context);
+    public TestSystem(Context<GameEntity> context) {
+        super(context);
 
-    flagInitialize = false;
-    flagExecute = false;
-    flagRender = false;
-    flagTearDown = false;
-  }
+        flagInitialize = false;
+        flagExecute = false;
+        flagRender = false;
+        flagTearDown = false;
+    }
 
-  @Override
-  public void initialize() {
-    flagInitialize = true;
-  }
+    @Override
+    public void initialize() {
+        flagInitialize = true;
+    }
 
-  @Override
-  public void execute(float deltaTime) {
-    flagExecute = true;
-  }
+    @Override
+    public void execute(float deltaTime) {
+        flagExecute = true;
+    }
 
-  @Override
-  public void render(Paint paint) {
-    flagRender = true;
-  }
+    @Override
+    public void render(Paint paint) {
+        flagRender = true;
+    }
 
-  @Override
-  public void tearDown() {
-    flagTearDown = true;
-  }
+    @Override
+    public void tearDown() {
+        flagTearDown = true;
+    }
 
-  public boolean isInitialized() {
-    return flagInitialize;
-  }
+    public boolean isInitialized() {
+        return flagInitialize;
+    }
 
-  public boolean isExecuted() {
-    return flagExecute;
-  }
+    public boolean isExecuted() {
+        return flagExecute;
+    }
 
-  public boolean isRendered() {
-    return flagRender;
-  }
+    public boolean isRendered() {
+        return flagRender;
+    }
 
-  public boolean isTearDown() {
-    return flagTearDown;
-  }
+    public boolean isTearDown() {
+        return flagTearDown;
+    }
 }

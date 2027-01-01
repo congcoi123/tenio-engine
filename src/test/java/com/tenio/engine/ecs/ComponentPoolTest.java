@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -33,7 +33,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.tenio.common.constant.CommonConstant;
 import com.tenio.common.exception.NullElementPoolException;
-import com.tenio.common.pool.ElementPool;
 import com.tenio.engine.ecs.basis.Component;
 import com.tenio.engine.ecs.model.component.View;
 import com.tenio.engine.ecs.pool.ComponentPool;
@@ -41,84 +40,96 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-
+/** Checks component checkout, return, constructor failure and capacity growth. */
 class ComponentPoolTest {
 
-  public static class ThrowingComponent implements Component {
-    public ThrowingComponent() {
-      throw new RuntimeException("intentional failure");
+    /** Component fixture whose constructor fails to exercise pool initialization errors. */
+    public static class ThrowingComponent implements Component {
+        public ThrowingComponent() {
+            throw new RuntimeException("intentional failure");
+        }
     }
-  }
 
-  private ElementPool<Component> componentPool;
+    private ComponentPool componentPool;
 
-  @BeforeEach
-  public void initialize() {
-    componentPool = new ComponentPool(View.class);
-  }
-
-  @AfterEach
-  public void tearDown() {
-    componentPool.cleanup();
-  }
-
-  @Test
-  public void createNewComponentShouldReturnSuccess() {
-    View view = (View) componentPool.get();
-
-    assertNotEquals(null, view);
-  }
-
-  @Test
-  public void repayAComponentWithoutGetShouldCauseException() {
-    assertThrows(NullElementPoolException.class, () -> {
-      View view = new View();
-      componentPool.repay(view);
-    });
-  }
-
-  @Test
-  public void repayAfterGetShouldSucceed() {
-    Component component = componentPool.get();
-    assertDoesNotThrow(() -> componentPool.repay(component));
-  }
-
-  @Test
-  public void getAvailableSlotShouldBeNonNegative() {
-    assertTrue(componentPool.getAvailableSlot() >= 0);
-  }
-
-  @Test
-  public void throwingConstructorShouldCoverCatchBlock() {
-    assertThrows(IllegalArgumentException.class,
-        () -> new ComponentPool(ThrowingComponent.class));
-  }
-
-  @Test
-  public void getAvailableSlotAfterUseShouldCoverFalseBranch() {
-    componentPool.get();
-    assertTrue(componentPool.getAvailableSlot() < componentPool.getPoolSize());
-  }
-
-  @Test
-  public void createNumberOfElementsShouldLessThanPoolSize() {
-    int numberElement = 100;
-    for (int i = 0; i < numberElement; i++) {
-      componentPool.get();
+    @BeforeEach
+    public void initialize() {
+        componentPool = new ComponentPool(View.class);
     }
-    int expectedPoolSize = 0;
-    if (numberElement <= CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL) {
-      expectedPoolSize = CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL;
-    } else {
-      double p = Math.ceil((double) (numberElement - CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL)
-          / (double) CommonConstant.ADDITIONAL_NUMBER_ELEMENTS_POOL);
-      expectedPoolSize = (int) (CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL +
-          CommonConstant.ADDITIONAL_NUMBER_ELEMENTS_POOL * p);
-    }
-    final int expected = expectedPoolSize;
 
-    assertAll("createNumberOfElements", () -> assertEquals(expected, componentPool.getPoolSize()),
-        () -> assertTrue(componentPool.getPoolSize() > numberElement));
-  }
+    @AfterEach
+    public void tearDown() {
+        componentPool.cleanup();
+    }
+
+    @Test
+    public void createNewComponentShouldReturnSuccess() {
+        View view = (View) componentPool.get();
+
+        assertNotEquals(null, view);
+    }
+
+    @Test
+    public void repayAComponentWithoutGetShouldCauseException() {
+        assertThrows(NullElementPoolException.class, () -> {
+            View view = new View();
+            componentPool.repay(view);
+        });
+    }
+
+    @Test
+    public void repayAfterGetShouldSucceed() {
+        Component component = componentPool.get();
+        assertDoesNotThrow(() -> componentPool.repay(component));
+    }
+
+    @Test
+    void releaseRequiresAnExactAttachedOwner() {
+        var component = componentPool.get();
+        assertThrows(NullPointerException.class, () -> componentPool.release(component, null));
+        assertTrue(componentPool.isBorrowed(component));
+
+        var owner = new Object();
+        componentPool.claim(component, owner);
+        componentPool.release(component, owner);
+        assertThrows(IllegalStateException.class, () -> componentPool.release(component, owner));
+    }
+
+    @Test
+    public void getAvailableSlotShouldBeNonNegative() {
+        assertTrue(componentPool.getAvailableSlot() >= 0);
+    }
+
+    @Test
+    public void throwingConstructorShouldCoverCatchBlock() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new ComponentPool(ThrowingComponent.class));
+    }
+
+    @Test
+    public void getAvailableSlotAfterUseShouldCoverFalseBranch() {
+        componentPool.get();
+        assertTrue(componentPool.getAvailableSlot() < componentPool.getPoolSize());
+    }
+
+    @Test
+    public void createNumberOfElementsShouldLessThanPoolSize() {
+        int numberElement = 100;
+        for (int i = 0; i < numberElement; i++) {
+            componentPool.get();
+        }
+        int expectedPoolSize = 0;
+        if (numberElement <= CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL) {
+            expectedPoolSize = CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL;
+        } else {
+            double p = Math.ceil((double) (numberElement - CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL)
+                    / (double) CommonConstant.ADDITIONAL_NUMBER_ELEMENTS_POOL);
+            expectedPoolSize = (int) (CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL +
+                    CommonConstant.ADDITIONAL_NUMBER_ELEMENTS_POOL * p);
+        }
+        final int expected = expectedPoolSize;
+
+        assertAll("createNumberOfElements", () -> assertEquals(expected, componentPool.getPoolSize()),
+                () -> assertTrue(componentPool.getPoolSize() > numberElement));
+    }
 }

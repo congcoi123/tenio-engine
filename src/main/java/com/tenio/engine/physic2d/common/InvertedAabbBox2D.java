@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -36,76 +36,130 @@ import com.tenio.engine.physic2d.graphic.Renderable;
  */
 public class InvertedAabbBox2D implements Renderable {
 
-  private float left;
-  private float top;
-  private float right;
-  private float bottom;
+    private float left;
+    private float top;
+    private float right;
+    private float bottom;
 
-  private InvertedAabbBox2D(float left, float top, float right, float bottom) {
-    this.left = left;
-    this.top = top;
-    this.right = right;
-    this.bottom = bottom;
-  }
+    private InvertedAabbBox2D(float left, float top, float right, float bottom) {
+        this.left = left;
+        this.top = top;
+        this.right = right;
+        this.bottom = bottom;
+    }
 
-  public static InvertedAabbBox2D newInstance() {
-    return valueOf(0, 0, 0, 0);
-  }
+    /**
+     * Creates a box with all four bounds initially zero.
+     *
+     * @return the mutable box
+     */
+    public static InvertedAabbBox2D newInstance() {
+        return valueOf(0, 0, 0, 0);
+    }
 
-  public static InvertedAabbBox2D valueOf(float left, float top, float right, float bottom) {
-    return new InvertedAabbBox2D(left, top, right, bottom);
-  }
+    /**
+     * Creates an axis-aligned box from screen-coordinate boundaries.
+     *
+     * @param left the minimum horizontal coordinate
+     * @param top the minimum vertical coordinate
+     * @param right the maximum horizontal coordinate
+     * @param bottom the maximum vertical coordinate
+     * @return the mutable box
+     */
+    public static InvertedAabbBox2D valueOf(float left, float top, float right, float bottom) {
+        return new InvertedAabbBox2D(left, top, right, bottom);
+    }
 
-  /**
-   * Check if two Box is overlapped.
-   *
-   * @param other the other BBox, see {@link InvertedAabbBox2D}
-   * @return <b>true</b> if the <b>BBox</b> described by other intersects with this one
-   */
-  public boolean isOverlappedWith(InvertedAabbBox2D other) {
-    return !((other.getTop() > getBottom())
-        || (other.getBottom() < getTop())
-        || (other.getLeft() > getRight())
-        || (other.getRight() < getLeft()));
-  }
+    /**
+     * Check if two Box is overlapped.
+     *
+     * @param other the other BBox, see {@link InvertedAabbBox2D}
+     * @return <b>true</b> if the <b>BBox</b> described by other intersects with this one
+     */
+    public boolean isOverlappedWith(InvertedAabbBox2D other) {
+        return !((other.getTop() > getBottom())
+                || (other.getBottom() < getTop())
+                || (other.getLeft() > getRight())
+                || (other.getRight() < getLeft()));
+    }
 
-  public float getTop() {
-    return top;
-  }
+    /**
+     * Returns the top boundary.
+     *
+     * @return the boundary coordinate
+     */
+    public float getTop() {
+        return top;
+    }
 
-  public void setTop(float top) {
-    this.top = top;
-  }
+    /**
+     * Changes the top boundary without changing the other extents.
+     *
+     * @param top the new boundary coordinate
+     */
+    public void setTop(float top) {
+        this.top = top;
+    }
 
-  public float getLeft() {
-    return left;
-  }
+    /**
+     * Returns the left boundary.
+     *
+     * @return the boundary coordinate
+     */
+    public float getLeft() {
+        return left;
+    }
 
-  public void setLeft(float left) {
-    this.left = left;
-  }
+    /**
+     * Changes the left boundary without changing the other extents.
+     *
+     * @param left the new boundary coordinate
+     */
+    public void setLeft(float left) {
+        this.left = left;
+    }
 
-  public float getBottom() {
-    return bottom;
-  }
+    /**
+     * Returns the bottom boundary.
+     *
+     * @return the boundary coordinate
+     */
+    public float getBottom() {
+        return bottom;
+    }
 
-  public void setBottom(float bottom) {
-    this.bottom = bottom;
-  }
+    /**
+     * Changes the bottom boundary without changing the other extents.
+     *
+     * @param bottom the new boundary coordinate
+     */
+    public void setBottom(float bottom) {
+        this.bottom = bottom;
+    }
 
-  public float getRight() {
-    return right;
-  }
+    /**
+     * Returns the right boundary.
+     *
+     * @return the boundary coordinate
+     */
+    public float getRight() {
+        return right;
+    }
 
-  public void setRight(float right) {
-    this.right = right;
-  }
+    /**
+     * Changes the right boundary without changing the other extents.
+     *
+     * @param right the new boundary coordinate
+     */
+    public void setRight(float right) {
+        this.right = right;
+    }
 
-  @Override
-  public void render(Paint paint) {
-    paint.drawLine(getLeft(), getTop(), getRight(), getTop());
-    paint.drawLine(getLeft(), getBottom(), getRight(), getBottom());
-    paint.drawLine(getLeft(), getTop(), getLeft(), getBottom());
-    paint.drawLine(getRight(), getTop(), getRight(), getBottom());
-  }
+    @Override
+    public void render(Paint paint) {
+        paint.drawLine(getLeft(), getTop(), getRight(), getTop());
+        paint.drawLine(getLeft(), getBottom(), getRight(), getBottom());
+        paint.drawLine(getLeft(), getTop(), getLeft(), getBottom());
+        paint.drawLine(getRight(), getTop(), getRight(), getBottom());
+    }
 }

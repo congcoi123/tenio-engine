@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -29,22 +29,29 @@ package com.tenio.engine.fsm;
  * aspect of an object. For example, a bottle of water has a shape, a volume, a
  * color and is made of a material (usually plastic). In this example, the
  * bottle is the entity, and the properties are components.
+ *
+ * @param <T> the owning entity type
  */
 public abstract class Component<T> {
 
-  /**
-   * A pointer to the agent that owns this instance.
-   */
-  protected final T entity;
+    /**
+     * A pointer to the agent that owns this instance.
+     */
+    protected final T entity;
 
-  public Component(T entity) {
-    this.entity = entity;
-  }
+    /**
+     * Associates the component with the entity it serves.
+     *
+     * @param entity the owning entity
+     */
+    public Component(T entity) {
+        this.entity = entity;
+    }
 
-  /**
-   * This method is called every frame.
-   *
-   * @param deltaTime the time between two consecutive frames
-   */
-  public abstract void update(double deltaTime);
+    /**
+     * This method is called every frame.
+     *
+     * @param deltaTime the time between two consecutive frames
+     */
+    public abstract void update(double deltaTime);
 }

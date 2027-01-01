@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -40,134 +40,135 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * them.
  */
 public final class Systems
-    implements InitializeSystem, ExecuteSystem, RenderSystem, TearDownSystem {
+        implements InitializeSystem, ExecuteSystem, RenderSystem, TearDownSystem {
 
-  private final List<InitializeSystem> initializeSystems;
-  private final List<ExecuteSystem> executeSystems;
-  private final List<RenderSystem> renderSystems;
-  private final List<TearDownSystem> tearDownSystems;
+    private final List<InitializeSystem> initializeSystems;
+    private final List<ExecuteSystem> executeSystems;
+    private final List<RenderSystem> renderSystems;
+    private final List<TearDownSystem> tearDownSystems;
 
-  /**
-   * Check if systems is running or not.
-   */
-  private volatile boolean flagRunning = true;
+    /**
+     * Check if systems is running or not.
+     */
+    private volatile boolean flagRunning;
 
-  /**
-   * Creates a new systems instance.
-   */
-  public Systems() {
-    initializeSystems = new CopyOnWriteArrayList<>();
-    executeSystems = new CopyOnWriteArrayList<>();
-    renderSystems = new CopyOnWriteArrayList<>();
-    tearDownSystems = new CopyOnWriteArrayList<>();
-  }
-
-  /**
-   * Adds the system instance to the systems list.
-   *
-   * @param system new adding system
-   * @return the current system instance
-   */
-  public Systems add(System system) {
-    if (system != null) {
-      if (system instanceof InitializeSystem) {
-        initializeSystems.add((InitializeSystem) system);
-      }
-      if (system instanceof ExecuteSystem) {
-        executeSystems.add((ExecuteSystem) system);
-      }
-      if (system instanceof RenderSystem) {
-        renderSystems.add((RenderSystem) system);
-      }
-      if (system instanceof TearDownSystem) {
-        tearDownSystems.add((TearDownSystem) system);
-      }
+    /**
+     * Creates a new systems instance.
+     */
+    public Systems() {
+        this.flagRunning = true;
+        initializeSystems = new CopyOnWriteArrayList<>();
+        executeSystems = new CopyOnWriteArrayList<>();
+        renderSystems = new CopyOnWriteArrayList<>();
+        tearDownSystems = new CopyOnWriteArrayList<>();
     }
-    return this;
-  }
 
-  /**
-   * Calls {@code initialize()} on all {@link InitializeSystem} and other nested
-   * systems instances in the order you added them.
-   *
-   * @see InitializeSystem#initialize()
-   */
-  public void initialize() {
-    for (var system : initializeSystems) {
-      system.initialize();
+    /**
+     * Adds the system instance to the systems list.
+     *
+     * @param system new adding system
+     * @return the current system instance
+     */
+    public Systems add(System system) {
+        if (system != null) {
+            if (system instanceof InitializeSystem) {
+                initializeSystems.add((InitializeSystem) system);
+            }
+            if (system instanceof ExecuteSystem) {
+                executeSystems.add((ExecuteSystem) system);
+            }
+            if (system instanceof RenderSystem) {
+                renderSystems.add((RenderSystem) system);
+            }
+            if (system instanceof TearDownSystem) {
+                tearDownSystems.add((TearDownSystem) system);
+            }
+        }
+        return this;
     }
-  }
 
-  /**
-   * Calls {@code execute()} on all {@link ExecuteSystem} and other nested systems
-   * instances in the order you added them.
-   *
-   * @param deltaTime the delta time
-   * @see ExecuteSystem#execute(float)
-   */
-  public void execute(float deltaTime) {
-    if (flagRunning) {
-      for (var system : executeSystems) {
-        system.execute(deltaTime);
-      }
+    /**
+     * Calls {@code initialize()} on all {@link InitializeSystem} and other nested
+     * systems instances in the order you added them.
+     *
+     * @see InitializeSystem#initialize()
+     */
+    public void initialize() {
+        for (var system : initializeSystems) {
+            system.initialize();
+        }
     }
-  }
 
-  /**
-   * Calls {@code render()} on all {@link RenderSystem} and other nested systems
-   * instances in the order you added them.
-   *
-   * @param paint the renderer object
-   * @see RenderSystem#render(Paint)
-   */
-  @Override
-  public void render(Paint paint) {
-    if (flagRunning) {
-      for (var system : renderSystems) {
-        system.render(paint);
-      }
+    /**
+     * Calls {@code execute()} on all {@link ExecuteSystem} and other nested systems
+     * instances in the order you added them.
+     *
+     * @param deltaTime the delta time
+     * @see ExecuteSystem#execute(float)
+     */
+    public void execute(float deltaTime) {
+        if (flagRunning) {
+            for (var system : executeSystems) {
+                system.execute(deltaTime);
+            }
+        }
     }
-  }
 
-  /**
-   * Calls {@code tearDown()} on all {@link TearDownSystem} and other nested
-   * Systems instances in the order you added them.
-   *
-   * @see TearDownSystem#tearDown()
-   */
-  public void tearDown() {
-    for (var system : tearDownSystems) {
-      system.tearDown();
+    /**
+     * Calls {@code render()} on all {@link RenderSystem} and other nested systems
+     * instances in the order you added them.
+     *
+     * @param paint the renderer object
+     * @see RenderSystem#render(Paint)
+     */
+    @Override
+    public void render(Paint paint) {
+        if (flagRunning) {
+            for (var system : renderSystems) {
+                system.render(paint);
+            }
+        }
     }
-  }
 
-  /**
-   * Remove all systems.
-   */
-  public void clearSystems() {
-    initializeSystems.clear();
-    executeSystems.clear();
-    renderSystems.clear();
-    tearDownSystems.clear();
-  }
+    /**
+     * Calls {@code tearDown()} on all {@link TearDownSystem} and other nested
+     * Systems instances in the order you added them.
+     *
+     * @see TearDownSystem#tearDown()
+     */
+    public void tearDown() {
+        for (var system : tearDownSystems) {
+            system.tearDown();
+        }
+    }
 
-  /**
-   * Pause the systems running.
-   *
-   * @param flagPause <b>true</b> for pausing, <b>false</b> otherwise
-   * @see #executeSystems
-   * @see #renderSystems
-   */
-  public void paused(boolean flagPause) {
-    flagRunning = !flagPause;
-  }
+    /**
+     * Remove all systems.
+     */
+    public void clearSystems() {
+        initializeSystems.clear();
+        executeSystems.clear();
+        renderSystems.clear();
+        tearDownSystems.clear();
+    }
 
-  /**
-   * Retrieves the systems status.
-   *
-   * @return <b>true</b> if systems are running, <b>false</b> otherwise
-   */
-  public boolean isRunning() {
-    return flagRunning;
-  }
+    /**
+     * Pause the systems running.
+     *
+     * @param flagPause <b>true</b> for pausing, <b>false</b> otherwise
+     * @see #executeSystems
+     * @see #renderSystems
+     */
+    public void paused(boolean flagPause) {
+        flagRunning = !flagPause;
+    }
+
+    /**
+     * Retrieves the systems status.
+     *
+     * @return <b>true</b> if systems are running, <b>false</b> otherwise
+     */
+    public boolean isRunning() {
+        return flagRunning;
+    }
 }

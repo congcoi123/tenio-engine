@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -35,34 +35,39 @@ import com.tenio.engine.fsm.MessageDispatcher;
  */
 public abstract class State<T> {
 
-  /**
-   * This will execute when the state is entered.
-   *
-   * @param entity the current entity
-   */
-  public abstract void enter(T entity);
+    /** Initializes a state implementation for a simulation entity. */
+    public State() {
+    }
 
-  /**
-   * This is the state's normal update function.
-   *
-   * @param entity the current entity
-   */
-  public abstract void execute(T entity);
 
-  /**
-   * This will execute when the state is exited.
-   *
-   * @param entity the current entity
-   */
-  public abstract void exit(T entity);
+    /**
+     * This will execute when the state is entered.
+     *
+     * @param entity the current entity
+     */
+    public abstract void enter(T entity);
 
-  /**
-   * This executes if the agent receives a message from the message dispatcher,
-   * see {@link MessageDispatcher}.
-   *
-   * @param entity the current entity
-   * @param msg    the message that sent to this current entity
-   * @return <b>true</b> if the message was sent successful, <b>false</b> otherwise
-   */
-  public abstract boolean onMessage(T entity, Telegram msg);
+    /**
+     * This is the state's normal update function.
+     *
+     * @param entity the current entity
+     */
+    public abstract void execute(T entity);
+
+    /**
+     * This will execute when the state is exited.
+     *
+     * @param entity the current entity
+     */
+    public abstract void exit(T entity);
+
+    /**
+     * This executes if the agent receives a message from the message dispatcher,
+     * see {@link MessageDispatcher}.
+     *
+     * @param entity the current entity
+     * @param msg    the message that sent to this current entity
+     * @return <b>true</b> if the message was sent successful, <b>false</b> otherwise
+     */
+    public abstract boolean onMessage(T entity, Telegram msg);
 }

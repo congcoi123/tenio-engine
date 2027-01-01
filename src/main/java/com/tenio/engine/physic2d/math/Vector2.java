@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -31,276 +31,346 @@ import com.tenio.common.utility.MathUtility;
  */
 public class Vector2 {
 
-  public static final int CLOCK_WISE = 1;
-  public static final int ANTI_CLOCK_WISE = -1;
+    /** Sign returned for clockwise direction in the engine's inverted screen-coordinate convention. */
+    public static final int CLOCK_WISE = 1;
+    /** Sign returned for counter-clockwise direction in the engine's inverted screen-coordinate convention. */
+    public static final int ANTI_CLOCK_WISE = -1;
 
-  public float x;
-  public float y;
+    /**
+     * Horizontal component of this mutable vector.
+     */
+    public float x;
+    /**
+     * Vertical component of this mutable vector.
+     */
+    public float y;
 
-  private Vector2() {
-    zero();
-  }
-
-  public static Vector2 newInstance() {
-    return new Vector2();
-  }
-
-  public static Vector2 valueOf(float a, float b) {
-    return newInstance().set(a, b);
-  }
-
-  public static Vector2 valueOf(Vector2 vector) {
-    return newInstance().set(vector);
-  }
-
-  public Vector2 set(Vector2 vector) {
-    return set(vector.x, vector.y);
-  }
-
-  public Vector2 set(float a, float b) {
-    x = a;
-    y = b;
-
-    return this;
-  }
-
-  @Override
-  public Vector2 clone() {
-    return valueOf(this);
-  }
-
-  public Vector2 zero() {
-    return set(0, 0);
-  }
-
-  // returns true if both x and y are zero
-  public boolean isZero() {
-    return x == 0 && y == 0;
-  }
-
-  /**
-   * @return the length of a 2D vector
-   */
-  public float getLength() {
-    return (float) Math.sqrt(getLengthSqr());
-  }
-
-  /**
-   * @return the squared length of the vector (thereby avoiding the sqrt)
-   */
-  public float getLengthSqr() {
-    return (x * x + y * y);
-  }
-
-  /**
-   * <b>Normalize a 2D Vector</b> <br>
-   * Detail <a href=
-   * "https://www.khanacademy.org/computing/computer-programming/programming-natural-simulations/programming-vectors/a/vector-magnitude-normalization#targetText=To%20normalize%20a%20vector%2C%20therefore,is%20called%20a%20unit%20vector">normalize</a>.
-   * Vector and how to use <a href=
-   * "https://www.stdio.vn/articles/vector-va-ung-dung-cua-chung-45">vector</a>
-   * <br>
-   * <p>
-   * Normalizing refers to the process of making something “standard” or, well,
-   * “normal.” In the case of vectors, let’s assume for the moment that a standard
-   * vector has a length of 1. To normalize a vector, therefore, is to take a
-   * vector of any length and, keeping it pointing in the same direction, change
-   * its length to 1, turning it into what is called a unit vector.
-   * </p>
-   *
-   * @return a new normalized vector, see {@link Vector2}
-   */
-  public Vector2 normalize() {
-    float length = getLength();
-
-    if (length != 0) {
-      x /= length;
-      y /= length;
+    private Vector2() {
+        zero();
     }
 
-    return this;
-  }
-
-  /**
-   * <b>Calculates the dot product</b> <br>
-   * Since the only way a negative number can be introduced to this equation is
-   * the cosine function, the result of the dot product is negative if and only if
-   * the vectors point in a direction greater than pi/2 radians (90 degrees) apart
-   * from one another. <br>
-   * <i>+ The simple take-away: negative dot product means the vectors point in
-   * different directions</i> <br>
-   * <i>+ If the dot product is zero the two vectors are orthogonal
-   * (perpendicular)</i> <br>
-   * <i>+ If the vectors are unit length and the result of the dot product is 1,
-   * the vectors are equal</i> <br>
-   * <p>
-   * How to use <a href=
-   * "https://hackernoon.com/applications-of-the-vector-dot-product-for-game-programming-12443ac91f16#targetText=Typically%20you'll%20see%20the,angle%20between%20the%20two%20vectors">dot
-   * product</a> <br>
-   * What is <a href="https://minhng.info/toan-hoc/y-nghia-tich-vo-huong.html">dot
-   * product</a> <br>
-   * <br>
-   *
-   * @param vector see {@link Vector2}
-   * @return dot product value
-   */
-  public float getDotProductValue(Vector2 vector) {
-    return x * vector.x + y * vector.y;
-  }
-
-  /**
-   * <b>Get sign value between 2 vectors</b> <br>
-   * How to compute <a href=
-   * "https://stackoverflow.com/questions/14066933/direct-way-of-computing-clockwise-angle-between-2-vectors">sign
-   * value</a>
-   * <p>
-   * dot = x1*x2 + y1*y2 # dot product between [x1, y1] and [x2, y2] <br>
-   * det = x1*y2 - y1*x2 # determinant <br>
-   * angle = atan2(det, dot) # atan2(y, x) or atan2(sin, cos)
-   * </p>
-   * <p>
-   * The orientation of this angle matches that of the coordinate system. In a
-   * left-handed coordinate system, i.e. x pointing right and y down as is common
-   * for computer graphics, this will mean you get a positive sign for clockwise
-   * angles. If the orientation of the coordinate system is mathematical with y
-   * up, you get counter-clockwise angles as is the convention in mathematics.
-   * Changing the order of the inputs will change the sign, so if you are unhappy
-   * with the signs just swap the inputs.
-   * </p>
-   * <br>
-   *
-   * @param vector see {@link Vector2}
-   * @return positive if v2 is clockwise of this vector, negative if
-   * anti-clockwise (assuming the Y axis is POINTING DOWN, X axis to RIGHT
-   * in Graphic System)
-   */
-  public int getSignValue(Vector2 vector) {
-    if (y * vector.x > x * vector.y) {
-      return ANTI_CLOCK_WISE;
-    } else {
-      return CLOCK_WISE;
-    }
-  }
-
-  /**
-   * @return the vector ({@link Vector2}) that is perpendicular to this one. At an
-   * angle of 90° to a given line, plane, or surface or to the ground.
-   */
-  public Vector2 perpendicular() {
-    // swap
-    float temp = x;
-    x = -y;
-    y = temp;
-
-    return this;
-  }
-
-  /**
-   * Adjusts x and y so that the length of the vector does not exceed max
-   * truncates a vector so that its length does not exceed max
-   *
-   * @param max the max value
-   * @return a new truncated vector, see {@link Vector2}
-   */
-  public Vector2 truncate(float max) {
-    if (!Float.isFinite(max) || max < 0) {
-      throw new IllegalArgumentException("max must be finite and non-negative");
-    }
-    if (getLength() > max) {
-      normalize().mul(max);
+    /**
+     * Creates a zero-length mutable vector.
+     *
+     * @return the new vector
+     */
+    public static Vector2 newInstance() {
+        return new Vector2();
     }
 
-    return this;
-  }
-
-  /**
-   * Calculates the Euclidean distance between two vectors
-   *
-   * @param vector see {@link Vector2}
-   * @return the distance between this vector and the one passed as a parameter
-   */
-  public float getDistanceValue(Vector2 vector) {
-    return (float) Math.sqrt(getDistanceSqrValue(vector));
-  }
-
-  /**
-   * Squared version of distance: Calculates the Euclidean distance squared
-   * between two vectors
-   *
-   * @param vector see {@link Vector2}
-   * @return the distance sqr between this vector and the one passed as a
-   * parameter
-   */
-  public float getDistanceSqrValue(Vector2 vector) {
-    float ySeparation = vector.y - y;
-    float xSeparation = vector.x - x;
-
-    return ySeparation * ySeparation + xSeparation * xSeparation;
-  }
-
-  /**
-   * @return the new vector that is the reverse of this vector, see
-   * {@link Vector2}
-   */
-  public Vector2 reverse() {
-    x *= -1;
-    y *= -1;
-
-    return this;
-  }
-
-  // ----------------------- Overloaded Operators -----------------------
-  // --------------------------------------------------------------------
-  public Vector2 add(float a, float b) {
-    x += a;
-    y += b;
-
-    return this;
-  }
-
-  public Vector2 add(Vector2 rhs) {
-    x += rhs.x;
-    y += rhs.y;
-
-    return this;
-  }
-
-  public Vector2 sub(float a, float b) {
-    x -= a;
-    y -= b;
-
-    return this;
-  }
-
-  public Vector2 sub(Vector2 rhs) {
-    x -= rhs.x;
-    y -= rhs.y;
-
-    return this;
-  }
-
-  public Vector2 mul(float rhs) {
-    x *= rhs;
-    y *= rhs;
-
-    return this;
-  }
-
-  public Vector2 div(float rhs) {
-    if (rhs == 0) {
-      throw new ArithmeticException("Cannot divide a vector by " + rhs);
+    /**
+     * Creates an independent vector from two coordinates.
+     *
+     * @param a the horizontal component
+     * @param b the vertical component
+     * @return the new vector
+     */
+    public static Vector2 valueOf(float a, float b) {
+        return newInstance().set(a, b);
     }
-    x /= rhs;
-    y /= rhs;
 
-    return this;
-  }
+    /**
+     * Copies the supplied vector into a new mutable value.
+     *
+     * @param vector the source vector
+     * @return the new independent vector
+     */
+    public static Vector2 valueOf(Vector2 vector) {
+        return newInstance().set(vector);
+    }
 
-  public boolean isEqual(Vector2 vector) {
-    return (MathUtility.isEqual(x, vector.x) && MathUtility.isEqual(y, vector.y));
-  }
+    /**
+     * Copies another vector's coordinates into this instance.
+     *
+     * @param vector the source vector
+     * @return this vector
+     */
+    public Vector2 set(Vector2 vector) {
+        return set(vector.x, vector.y);
+    }
 
-  @Override
-  public String toString() {
-    return "(" + x + ", " + y + ")";
-  }
+    /**
+     * Replaces both coordinates in place.
+     *
+     * @param a the horizontal component
+     * @param b the vertical component
+     * @return this vector
+     */
+    public Vector2 set(float a, float b) {
+        x = a;
+        y = b;
+
+        return this;
+    }
+
+    @Override
+    public Vector2 clone() {
+        return valueOf(this);
+    }
+
+    /**
+     * Resets both components to zero in place.
+     *
+     * @return this vector
+     */
+    public Vector2 zero() {
+        return set(0, 0);
+    }
+
+    // returns true if both x and y are zero
+    /**
+     * Checks whether both components are exactly zero.
+     *
+     * @return whether this is the zero vector
+     */
+    public boolean isZero() {
+        return x == 0 && y == 0;
+    }
+
+    /**
+     * Computes the Euclidean vector length.
+     *
+     * @return the length of a 2D vector
+     */
+    public float getLength() {
+        return (float) Math.hypot(x, y);
+    }
+
+    /**
+     * Computes squared vector length without a square root.
+     *
+     * @return the squared length of the vector (thereby avoiding the sqrt)
+     */
+    public float getLengthSqr() {
+        return (float) ((double) x * x + (double) y * y);
+    }
+
+    /**
+     * <b>Normalize a 2D Vector</b> <br>
+     * Detail <a href=
+     * "https://www.khanacademy.org/computing/computer-programming/programming-natural-simulations/programming-vectors/a/vector-magnitude-normalization#targetText=To%20normalize%20a%20vector%2C%20therefore,is%20called%20a%20unit%20vector">normalize</a>.
+     * Vector and how to use <a href=
+     * "https://www.stdio.vn/articles/vector-va-ung-dung-cua-chung-45">vector</a>
+     * <br>
+     * <p>
+     * Normalizing refers to the process of making something “standard” or, well,
+     * “normal.” In the case of vectors, let’s assume for the moment that a standard
+     * vector has a length of 1. To normalize a vector, therefore, is to take a
+     * vector of any length and, keeping it pointing in the same direction, change
+     * its length to 1, turning it into what is called a unit vector.
+     * </p>
+     *
+     * @return a new normalized vector, see {@link Vector2}
+     */
+    public Vector2 normalize() {
+        double length = Math.hypot(x, y);
+        if (!Double.isFinite(length)) {
+            throw new IllegalArgumentException("Vector must be finite");
+        }
+        if (length != 0) {
+            x = (float) (x / length);
+            y = (float) (y / length);
+        }
+
+        return this;
+    }
+
+    /**
+     * Computes the dot product of this vector and another vector.
+     * The product is negative for obtuse angles, zero for perpendicular directions,
+     * and equals one for identical unit directions.
+     *
+     * @param vector the other vector
+     * @return the dot product
+     */
+    public float getDotProductValue(Vector2 vector) {
+        return x * vector.x + y * vector.y;
+    }
+
+    /**
+     * Determines the relative orientation of another vector in screen coordinates.
+     * A downward-positive vertical axis makes clockwise turns positive.
+     *
+     * @param vector the other direction
+     * @return the clockwise or counter-clockwise sign
+     */
+    public int getSignValue(Vector2 vector) {
+        if (y * vector.x > x * vector.y) {
+            return ANTI_CLOCK_WISE;
+        } else {
+            return CLOCK_WISE;
+        }
+    }
+
+    /**
+     * Rotates this vector by a quarter turn in place.
+     *
+     * @return this perpendicular vector
+     */
+    public Vector2 perpendicular() {
+        // swap
+        float temp = x;
+        x = -y;
+        y = temp;
+
+        return this;
+    }
+
+    /**
+     * Limits the magnitude of this vector without changing its direction.
+     *
+     * @param max the finite, nonnegative maximum magnitude
+     * @return this truncated vector
+     * @throws IllegalArgumentException if the limit or vector is invalid
+     */
+    public Vector2 truncate(float max) {
+        if (!Float.isFinite(max) || max < 0) {
+            throw new IllegalArgumentException("max must be finite and non-negative");
+        }
+        double length = Math.hypot(x, y);
+        if (!Double.isFinite(length)) {
+            throw new IllegalArgumentException("Vector must be finite");
+        }
+        if (length > max) {
+            x = (float) (x / length * max);
+            y = (float) (y / length * max);
+        }
+
+        return this;
+    }
+
+    /**
+     * Computes the Euclidean distance between this vector and another position.
+     *
+     * @param vector the other position
+     * @return the distance
+     */
+    public float getDistanceValue(Vector2 vector) {
+        return (float) Math.hypot((double) vector.x - x, (double) vector.y - y);
+    }
+
+    /**
+     * Computes the squared Euclidean distance without taking a square root.
+     *
+     * @param vector the other position
+     * @return the squared distance, which may exceed the finite float range
+     */
+    public float getDistanceSqrValue(Vector2 vector) {
+        double verticalSeparation = (double) vector.y - y;
+        double horizontalSeparation = (double) vector.x - x;
+        return (float) (verticalSeparation * verticalSeparation + horizontalSeparation * horizontalSeparation);
+    }
+
+    /**
+     * Negates both components of this vector in place.
+     *
+     * @return this reversed vector
+     */
+    public Vector2 reverse() {
+        x *= -1;
+        y *= -1;
+
+        return this;
+    }
+
+    // ----------------------- Overloaded Operators -----------------------
+    // --------------------------------------------------------------------
+    /**
+     * Adds coordinates in place.
+     *
+     * @param a the horizontal increment
+     * @param b the vertical increment
+     * @return this vector
+     */
+    public Vector2 add(float a, float b) {
+        x += a;
+        y += b;
+
+        return this;
+    }
+
+    /**
+     * Adds another vector's components in place.
+     *
+     * @param rhs the vector to add
+     * @return this vector
+     */
+    public Vector2 add(Vector2 rhs) {
+        x += rhs.x;
+        y += rhs.y;
+
+        return this;
+    }
+
+    /**
+     * Subtracts coordinates in place.
+     *
+     * @param a the horizontal decrement
+     * @param b the vertical decrement
+     * @return this vector
+     */
+    public Vector2 sub(float a, float b) {
+        x -= a;
+        y -= b;
+
+        return this;
+    }
+
+    /**
+     * Subtracts another vector's components in place.
+     *
+     * @param rhs the vector to subtract
+     * @return this vector
+     */
+    public Vector2 sub(Vector2 rhs) {
+        x -= rhs.x;
+        y -= rhs.y;
+
+        return this;
+    }
+
+    /**
+     * Scales both coordinates by the supplied factor in place.
+     *
+     * @param rhs the scale factor
+     * @return this vector
+     */
+    public Vector2 mul(float rhs) {
+        x *= rhs;
+        y *= rhs;
+
+        return this;
+    }
+
+    /**
+     * Divides both coordinates by a nonzero scalar in place.
+     *
+     * @param rhs the divisor
+     * @return this vector
+     * @throws ArithmeticException if the divisor is zero
+     */
+    public Vector2 div(float rhs) {
+        if (rhs == 0) {
+            throw new ArithmeticException("Cannot divide a vector by " + rhs);
+        }
+        x /= rhs;
+        y /= rhs;
+
+        return this;
+    }
+
+    /**
+     * Compares components using the shared numeric equality tolerance.
+     *
+     * @param vector the vector to compare
+     * @return whether both components match
+     */
+    public boolean isEqual(Vector2 vector) {
+        return (MathUtility.isEqual(x, vector.x) && MathUtility.isEqual(y, vector.y));
+    }
+
+    @Override
+    public String toString() {
+        return "(" + x + ", " + y + ")";
+    }
 }

@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -25,157 +25,206 @@ THE SOFTWARE.
 package com.tenio.engine.heartbeat;
 
 import com.tenio.common.logger.SystemLogger;
-import com.tenio.engine.exception.HeartbeatNotFoundException;
 import com.tenio.engine.message.ExtraMessage;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.TreeSet;
 import java.util.Objects;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
+import java.util.TreeSet;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 import javax.annotation.concurrent.GuardedBy;
 import javax.annotation.concurrent.ThreadSafe;
 
 /**
- * The Java ExecutorService is a construct that allows you to pass a task to be
- * executed by a thread asynchronously. The executor service creates and
- * maintains a reusable pool of threads for executing submitted tasks. This
- * class helps you create and manage your HeartBeats. See:
- * {@link AbstractHeartBeat}
- *
- * @see HeartBeatManager
+ * Owns at most the configured number of heartbeat loops. Admission and shutdown are serialized;
+ * application callbacks execute outside the manager and mailbox monitors. Stopping loops retain
+ * their admission slot until they actually exit.
  */
 @ThreadSafe
 public final class HeartBeatManagerImpl extends SystemLogger implements HeartBeatManager {
 
-  @GuardedBy("this")
-  private final Map<String, Future<Void>> threadsManager;
-  /**
-   * A Set is used as the container for the delayed messages because of the
-   * benefit of automatic sorting and avoidance of duplicates. Messages are sorted
-   * by their dispatch time. @see {@link HeartbeatMessage}
-   */
-  @GuardedBy("this")
-  private final Map<String, TreeSet<HeartbeatMessage>> messagesManager;
-  private ExecutorService executorService;
+    /** Default maximum pending messages for one heartbeat. */
+    private static final int DEFAULT_MESSAGE_CAPACITY = 1024;
+    private final int messageCapacity;
+    @GuardedBy("this")
+    private final Map<String, Registration> registrations;
+    @GuardedBy("this")
+    private int capacity;
+    @GuardedBy("this")
+    private boolean closing;
 
-  public HeartBeatManagerImpl() {
-    threadsManager = new HashMap<>();
-    messagesManager = new HashMap<>();
-  }
-
-  @Override
-  public synchronized void initialize(final int maxHeartbeat) throws Exception {
-    if (maxHeartbeat <= 0) {
-      throw new IllegalArgumentException("maxHeartbeat must be positive");
+    /** Constructs a manager with the default per-heartbeat message capacity. */
+    public HeartBeatManagerImpl() {
+        this(DEFAULT_MESSAGE_CAPACITY);
     }
-    if (executorService != null) {
-      throw new IllegalStateException("Heartbeat manager is already initialized");
-    }
-    executorService = Executors.newFixedThreadPool(maxHeartbeat);
-    if (isInfoEnabled()) {
-      info("INITIALIZE HEART BEAT", buildgen(maxHeartbeat));
-    }
-  }
 
-  @Override
-  public synchronized void create(final String id, final AbstractHeartBeat heartbeat) {
-    Objects.requireNonNull(id, "id");
-    Objects.requireNonNull(heartbeat, "heartbeat");
-    if (executorService == null) {
-      throw new IllegalStateException("Heartbeat manager is not initialized");
-    }
-    if (threadsManager.containsKey(id)) {
-      throw new IllegalArgumentException("Heartbeat id already exists: " + id);
-    }
-    try {
-      if (isInfoEnabled()) {
-        info("CREATE HEART BEAT", buildgen("id: ", id));
-      }
-      // Add the listener
-      var listener = new TreeSet<HeartbeatMessage>();
-      heartbeat.setMessageListener(listener);
-      messagesManager.put(id, listener);
-      // Start the heart-beat
-      var future = executorService.submit(heartbeat);
-      threadsManager.put(id, future);
-    } catch (RuntimeException exception) {
-      if (isErrorEnabled()) {
-        error(exception, "id: ", id);
-      }
-      messagesManager.remove(id);
-      throw exception;
-    }
-  }
-
-  @Override
-  public synchronized void dispose(final String id) {
-    Objects.requireNonNull(id, "id");
-    try {
-      if (!threadsManager.containsKey(id)) {
-        throw new HeartbeatNotFoundException();
-      }
-
-      var future = threadsManager.get(id);
-      if (future == null) {
-        throw new NullPointerException();
-      }
-
-      future.cancel(true);
-      threadsManager.remove(id);
-
-      if (isInfoEnabled()) {
-        info("DISPOSE HEART BEAT", buildgen(id));
-      }
-
-      // Remove the listener
-      var messages = messagesManager.remove(id);
-      if (messages != null) {
-        synchronized (messages) {
-          messages.clear();
+    /**
+     * Constructs a manager with an explicit bounded delayed-message capacity.
+     *
+     * @param messageCapacity maximum pending messages per heartbeat
+     * @since 1.1.0
+     */
+    public HeartBeatManagerImpl(int messageCapacity) {
+        this.registrations = new HashMap<>();
+        if (messageCapacity <= 0) {
+            throw new IllegalArgumentException("Message capacity must be positive");
         }
-      }
-    } catch (Exception exception) {
-      if (isErrorEnabled()) {
-        error(exception, "id: ", id);
-      }
+        this.messageCapacity = messageCapacity;
     }
-  }
 
-  @Override
-  public synchronized boolean contains(final String id) {
-    return threadsManager.containsKey(id);
-  }
+    @Override
+    public synchronized void initialize(int maxHeartbeat) {
+        if (maxHeartbeat <= 0) {
+            throw new IllegalArgumentException("maxHeartbeat must be positive");
+        }
+        if (capacity != 0 || !registrations.isEmpty()) {
+            throw new IllegalStateException("Heartbeat manager is already initialized or stopping");
+        }
+        closing = false;
+        capacity = maxHeartbeat;
+    }
 
-  @Override
-  public synchronized void clear() {
-    if (executorService != null) {
-      executorService.shutdownNow();
+    @Override
+    public synchronized void create(String id, AbstractHeartBeat heartbeat) {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(heartbeat, "heartbeat");
+        if (capacity == 0 || closing) {
+            throw new IllegalStateException("Heartbeat manager is not accepting loops");
+        }
+        if (registrations.containsKey(id)) {
+            throw new IllegalArgumentException("Heartbeat id already exists: " + id);
+        }
+        if (registrations.size() >= capacity) {
+            throw new RejectedExecutionException("Heartbeat capacity exhausted");
+        }
+        if (registrations.values().stream().anyMatch(registration -> registration.heartbeat == heartbeat)) {
+            throw new IllegalArgumentException("Heartbeat instance already registered");
+        }
+        var registration = new Registration(heartbeat);
+        heartbeat.setMessageListener(registration.messages);
+        registration.thread = Thread.ofPlatform().name("tenio-heartbeat-" + id)
+                .unstarted(() -> run(id, registration));
+        registrations.put(id, registration);
+        try {
+            registration.thread.start();
+        } catch (RuntimeException | Error failure) {
+            registrations.remove(id);
+            throw failure;
+        }
     }
-    executorService = null;
-    threadsManager.clear();
-    messagesManager.clear();
-  }
 
-  @Override
-  public synchronized void sendMessage(String id, ExtraMessage message, double delayTime) {
-    Objects.requireNonNull(id, "id");
-    if (!Double.isFinite(delayTime) || delayTime < 0) {
-      throw new IllegalArgumentException("delayTime must be finite and non-negative");
+    private void run(String id, Registration registration) {
+        try {
+            registration.heartbeat.call();
+        } catch (RuntimeException failure) {
+            if (isErrorEnabled()) {
+                error(failure, "Heartbeat failed: ", id);
+            }
+            throw failure;
+        } finally {
+            synchronized (this) {
+                registrations.remove(id, registration);
+                notifyAll();
+                if (closing && registrations.isEmpty()) {
+                    capacity = 0;
+                }
+            }
+        }
     }
-    var container = HeartbeatMessage.newInstance(message, delayTime);
-    var treeSet = messagesManager.get(id);
-    if (treeSet == null) {
-      throw new IllegalArgumentException("Heartbeat not found: " + id);
-    }
-    synchronized (treeSet) {
-      treeSet.add(container);
-    }
-  }
 
-  @Override
-  public void sendMessage(String id, ExtraMessage message) {
-    sendMessage(id, message, 0);
-  }
+    @Override
+    public synchronized void dispose(String id) {
+        Objects.requireNonNull(id, "id");
+        var registration = registrations.get(id);
+        if (registration != null) {
+            stop(registration);
+        }
+    }
+
+    /**
+     * Waits for all registered loops to terminate. Do not call from a managed heartbeat callback.
+     *
+     * @param timeout maximum wait
+     * @return true if no loops remain, false on timeout
+     * @throws InterruptedException if the waiting thread is interrupted
+     * @since 1.1.0
+     */
+    public synchronized boolean awaitQuiescence(Duration timeout) throws InterruptedException {
+        long nanos = Objects.requireNonNull(timeout, "timeout").toNanos();
+        if (nanos < 0) {
+            throw new IllegalArgumentException("Timeout must be nonnegative");
+        }
+        long start = System.nanoTime();
+        while (!registrations.isEmpty()) {
+            long remaining = nanos - (System.nanoTime() - start);
+            if (remaining <= 0) {
+                return false;
+            }
+            TimeUnit.NANOSECONDS.timedWait(this, remaining);
+        }
+        return true;
+    }
+
+    private static void stop(Registration registration) {
+        if (!registration.stopping) {
+            registration.stopping = true;
+            registration.heartbeat.requestStop();
+            registration.thread.interrupt();
+            synchronized (registration.messages) {
+                registration.messages.clear();
+            }
+        }
+    }
+
+    @Override
+    public synchronized boolean contains(String id) {
+        var registration = registrations.get(id);
+        return registration != null && !registration.stopping;
+    }
+
+    @Override
+    public synchronized void clear() {
+        closing = true;
+        for (var registration : registrations.values()) {
+            stop(registration);
+        }
+        if (registrations.isEmpty()) {
+            capacity = 0;
+        }
+    }
+
+    @Override
+    public synchronized void sendMessage(String id, ExtraMessage message, double delayTime) {
+        Objects.requireNonNull(id, "id");
+        var registration = registrations.get(id);
+        if (registration == null || registration.stopping) {
+            throw new IllegalArgumentException("Heartbeat not found: " + id);
+        }
+        synchronized (registration.messages) {
+            if (registration.messages.size() >= messageCapacity) {
+                throw new RejectedExecutionException("Heartbeat mailbox is full: " + id);
+            }
+            registration.messages.add(HeartbeatMessage.newInstance(message, delayTime));
+        }
+    }
+
+    @Override
+    public void sendMessage(String id, ExtraMessage message) {
+        sendMessage(id, message, 0);
+    }
+
+    /** Registration state; owned by the manager except the independently locked message queue. */
+    private static final class Registration {
+
+        private final AbstractHeartBeat heartbeat;
+        private final TreeSet<HeartbeatMessage> messages;
+        private Thread thread;
+        private boolean stopping;
+
+        private Registration(AbstractHeartBeat heartbeat) {
+            this.messages = new TreeSet<>();
+            this.heartbeat = heartbeat;
+        }
+    }
 }

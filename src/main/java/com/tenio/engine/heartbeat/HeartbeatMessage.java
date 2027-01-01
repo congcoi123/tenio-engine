@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -24,111 +24,84 @@ THE SOFTWARE.
 
 package com.tenio.engine.heartbeat;
 
-import com.tenio.common.utility.TimeUtility;
 import com.tenio.engine.message.ExtraMessage;
-import java.util.UUID;
+import com.tenio.engine.time.MonotonicDeadline;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * The message which is used for communication between one heart-beat and
- * outside.
+ * A delayed heartbeat message. Immutable monotonic deadlines drive delivery; the wall-clock
+ * reading is informational only. Equal deadlines retain admission order.
  */
 final class HeartbeatMessage implements Comparable<HeartbeatMessage> {
 
-  /**
-   * These messages will be stored in a priority queue. Therefore, the operator
-   * needs to be overloaded so that the PQ can sort the messages by time priority.
-   * Note how the times must be smaller than SmallestDelay apart before two
-   * messages are considered unique.
-   */
-  public static final double SMALLEST_DELAY = 0.25f;
+    /** Timestamp conversion for informational wall-clock values. */
+    private static final double MILLIS_PER_SECOND = TimeUnit.SECONDS.toMillis(1);
+    /** Unique creation sequence for identity and deterministic equal-deadline ordering. */
+    private static final AtomicLong SEQUENCE = new AtomicLong();
 
-  /**
-   * The unique id of message.
-   */
-  private final String id;
-  /**
-   * The main information.
-   */
-  private final ExtraMessage message;
-  /**
-   * The message will be sent after an interval time.
-   */
-  private double delayTime;
+    private final long sequence;
+    private final String id;
+    private final ExtraMessage message;
+    private final long deadline;
+    private final double delayTime;
 
-  private HeartbeatMessage(ExtraMessage message, double delayTime) {
-    id = UUID.randomUUID().toString();
-    setDelayTime(delayTime);
-    this.message = message;
-  }
+    private HeartbeatMessage(ExtraMessage message, double delayTime, long now) {
+        deadline = MonotonicDeadline.afterSeconds(now, delayTime);
+        sequence = SEQUENCE.incrementAndGet();
+        id = Long.toUnsignedString(sequence);
+        this.message = message;
+        this.delayTime = System.currentTimeMillis() / MILLIS_PER_SECOND + delayTime;
+    }
 
-  public static HeartbeatMessage newInstance(ExtraMessage message, double delayTime) {
-    return new HeartbeatMessage(message, delayTime);
-  }
+    /** Creates a message scheduled against the monotonic JVM clock. */
+    static HeartbeatMessage newInstance(ExtraMessage message, double delayTime) {
+        return newInstance(message, delayTime, System.nanoTime());
+    }
 
-  /**
-   * Retrieves the delay time.
-   *
-   * @return the delay time
-   */
-  public double getDelayTime() {
-    return delayTime;
-  }
+    /** Creates a message relative to a supplied monotonic clock reading for deterministic tests. */
+    static HeartbeatMessage newInstance(ExtraMessage message, double delayTime, long now) {
+        return new HeartbeatMessage(message, delayTime, now);
+    }
 
-  /**
-   * Set the delay time.
-   *
-   * @param delayTime the delay time in seconds
-   */
-  private void setDelayTime(double delayTime) {
-    this.delayTime = TimeUtility.currentTimeSeconds() + delayTime;
-  }
+    /** Tests whether the message is due for delivery at the specified time. */
+    boolean isDue(long now) {
+        return MonotonicDeadline.isDue(now, deadline);
+    }
 
-  /**
-   * Retrieves the message id.
-   *
-   * @return the message id
-   */
-  public String getId() {
-    return id;
-  }
+    /** Returns the informational wall-clock delivery time, in seconds. */
+    double getDelayTime() {
+        return delayTime;
+    }
 
-  /**
-   * Retrieves the message.
-   *
-   * @return see {@link ExtraMessage}
-   */
-  public ExtraMessage getMessage() {
-    return message;
-  }
+    /** Returns the unique message identifier. */
+    String getId() {
+        return id;
+    }
 
-  @Override
-  public boolean equals(Object o) {
-    return o instanceof HeartbeatMessage other && id.equals(other.id);
-  }
+    /** Returns the application message carried by this envelope. */
+    ExtraMessage getMessage() {
+        return message;
+    }
 
-  /**
-   * It is generally necessary to override the <b>hashCode</b> method whenever
-   * equals method is overridden, to maintain the general contract for the
-   * hashCode method, which states that equal objects must have equal hash codes.
-   */
-  @Override
-  public int hashCode() {
-    return id.hashCode();
-  }
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof HeartbeatMessage message && sequence == message.sequence;
+    }
 
-  @Override
-  public int compareTo(HeartbeatMessage other) {
-    int byTime = Double.compare(other.delayTime, delayTime);
-    return byTime != 0 ? byTime : id.compareTo(other.id);
-  }
+    @Override
+    public int hashCode() {
+        return Long.hashCode(sequence);
+    }
 
-  @Override
-  public String toString() {
-    return "Id: " +
-        id +
-        ", Time: " +
-        delayTime +
-        ", Message: " +
-        message;
-  }
+    @Override
+    public int compareTo(HeartbeatMessage other) {
+        int byTime = MonotonicDeadline.compare(other.deadline, deadline);
+        return byTime != 0 ? byTime : Long.compare(other.sequence, sequence);
+    }
+
+    @Override
+    public String toString() {
+        return "Id: " + id + ", Time: " + delayTime + ", Message: " + message;
+    }
 }

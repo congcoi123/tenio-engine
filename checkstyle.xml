@@ -42,11 +42,30 @@
 
   <module name="LineLength">
     <property name="fileExtensions" value="java"/>
-    <property name="max" value="100"/>
+    <property name="max" value="120"/>
     <property name="ignorePattern" value="^package.*|^import.*|a href|href|http://|https://|ftp://"/>
   </module>
 
+  <!-- Independent numeric test inputs are not production policy. -->
+  <module name="SuppressionSingleFilter">
+    <property name="checks" value="MagicNumber"/>
+    <property name="files" value="[/\\]src[/\\]test[/\\]"/>
+  </module>
+
+  <!-- Vector2 exposes conventional public x/y coordinate components; preserve the domain API. -->
+  <module name="SuppressionSingleFilter">
+    <property name="checks" value="MemberName"/>
+    <property name="files" value="[/\\]physic2d[/\\]math[/\\]Vector2\.java$"/>
+    <property name="message" value="Member name '[xy]' must match pattern"/>
+  </module>
+
   <module name="TreeWalker">
+    <module name="MagicNumber">
+      <property name="severity" value="error"/>
+      <property name="ignoreNumbers" value="-1,0,1"/>
+      <property name="ignoreAnnotation" value="true"/>
+      <property name="ignoreHashCodeMethod" value="true"/>
+    </module>
     <module name="OuterTypeFilename"/>
     <module name="IllegalTokenText">
       <property name="tokens" value="STRING_LITERAL, CHAR_LITERAL"/>
@@ -246,12 +265,12 @@
              value="GenericWhitespace ''{0}'' is not preceded with whitespace."/>
     </module>
     <module name="Indentation">
-      <property name="basicOffset" value="2"/>
-      <property name="braceAdjustment" value="2"/>
-      <property name="caseIndent" value="2"/>
-      <property name="throwsIndent" value="4"/>
-      <property name="lineWrappingIndentation" value="4"/>
-      <property name="arrayInitIndent" value="2"/>
+      <property name="basicOffset" value="4"/>
+      <property name="braceAdjustment" value="0"/>
+      <property name="caseIndent" value="4"/>
+      <property name="throwsIndent" value="8"/>
+      <property name="lineWrappingIndentation" value="8"/>
+      <property name="arrayInitIndent" value="4"/>
     </module>
     <module name="AbbreviationAsWordInName">
       <property name="ignoreFinal" value="false"/>

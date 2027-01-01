@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -24,20 +24,15 @@ THE SOFTWARE.
 
 package com.tenio.engine;
 
-import org.junit.platform.runner.JUnitPlatform;
+import org.junit.platform.suite.api.IncludeEngines;
 import org.junit.platform.suite.api.SelectPackages;
+import org.junit.platform.suite.api.Suite;
 import org.junit.platform.suite.api.SuiteDisplayName;
-import org.junit.runner.RunWith;
 
-@RunWith(JUnitPlatform.class)
+/** IntelliJ entry point for running the complete ordinary Jupiter regression suite. */
+@Suite
+@IncludeEngines("junit-jupiter")
 @SuiteDisplayName("Test all unit test cases for tenio-engine module")
-@SelectPackages({
-    "com.tenio.engine.constant",
-    "com.tenio.engine.ecs",
-    "com.tenio.engine.exception",
-    "com.tenio.engine.fsm",
-    "com.tenio.engine.heartbeat",
-    "com.tenio.engine.physic2d"
-})
+@SelectPackages("com.tenio.engine")
 class TenIOEngineTest {
 }

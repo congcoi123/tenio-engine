@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -25,65 +25,83 @@ THE SOFTWARE.
 package com.tenio.engine.ecs.basis.implement;
 
 import java.util.Arrays;
+import java.util.Objects;
 
-/**
- * The context information.
- */
+/** Immutable context schema. Component names and types are defensively copied at setup. */
 public final class ContextInfo {
 
-  /**
-   * List of component names of an entity.
-   */
-  private final String[] componentNames;
-  /**
-   * List of component classes of an entity.
-   */
-  private final Class<?>[] componentTypes;
-  /**
-   * The context's name.
-   */
-  private final String name;
-  /**
-   * The number of component for each entity.
-   */
-  private final int numberComponents;
+    private final String[] componentNames;
+    private final Class<?>[] componentTypes;
+    private final String name;
 
-  /**
-   * Initialization.
-   *
-   * @param name             the context's name
-   * @param componentNames   list of component's names
-   * @param componentTypes   list of component's types
-   * @param numberComponents the number of components
-   */
-  public ContextInfo(String name, String[] componentNames, Class<?>[] componentTypes,
-                     int numberComponents) {
-    this.name = name;
-    this.componentNames = componentNames;
-    this.componentTypes = componentTypes;
-    this.numberComponents = numberComponents;
-  }
+    /**
+     * Creates a component schema.
+     *
+     * @param name context name
+     * @param componentNames component names indexed by slot
+     * @param componentTypes component classes indexed by slot
+     * @param numberComponents number of component slots
+     */
+    public ContextInfo(String name, String[] componentNames, Class<?>[] componentTypes, int numberComponents) {
+        this.name = Objects.requireNonNull(name, "name");
+        this.componentNames = Objects.requireNonNull(componentNames, "componentNames").clone();
+        this.componentTypes = Objects.requireNonNull(componentTypes, "componentTypes").clone();
+        if (numberComponents < 0 || this.componentNames.length != numberComponents
+                || this.componentTypes.length != numberComponents) {
+            throw new IllegalArgumentException("Inconsistent component schema");
+        }
+    }
 
-  public String getName() {
-    return name;
-  }
+    /**
+     * Returns the context name.
+     *
+     * @return context name
+     */
+    public String getName() {
+        return name;
+    }
 
-  public String[] getComponentNames() {
-    return componentNames;
-  }
+    /**
+     * Returns a defensive copy of the slot names.
+     *
+     * @return component names
+     */
+    public String[] getComponentNames() {
+        return componentNames.clone();
+    }
 
-  public Class<?>[] getComponentTypes() {
-    return componentTypes;
-  }
+    /**
+     * Returns a defensive copy of the slot types.
+     *
+     * @return component types
+     */
+    public Class<?>[] getComponentTypes() {
+        return componentTypes.clone();
+    }
 
-  public int getNumberComponents() {
-    return numberComponents;
-  }
+    /**
+     * Returns a single slot type without copying the complete schema.
+     *
+     * @param index component slot
+     * @return component type or null for a reserved slot
+     * @since 1.1.0
+     */
+    public Class<?> getComponentType(int index) {
+        return componentTypes[index];
+    }
 
-  @Override
-  public String toString() {
-    return String.format("ContextInfo{name=%s, numberComponents=%d, componentNames=%s}", name,
-        numberComponents,
-        Arrays.toString(componentNames));
-  }
+    /**
+     * Returns the number of slots in the immutable schema.
+     *
+     * @return component slot count
+     */
+    public int getNumberComponents() {
+        return componentTypes.length;
+    }
+
+    @Override
+    public String toString() {
+        return String.format("ContextInfo{name=%s, numberComponents=%d, componentNames=%s}", name,
+                getNumberComponents(), Arrays.toString(componentNames));
+    }
 }

@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -29,27 +29,33 @@ import com.tenio.engine.ecs.model.component.Motion;
 import com.tenio.engine.ecs.model.component.Position;
 import com.tenio.engine.ecs.model.component.View;
 
+/** Component slot identifiers, names and classes for the ECS test schema. */
 public final class GameComponent {
 
-  public static final byte ANIMATION = 0;
-  public static final byte MOTION = 1;
-  public static final byte POSITION = 3;
-  public static final byte VIEW = 4;
+    /** Fixture slot for animation. */
+    public static final byte ANIMATION = 0;
+    /** Fixture slot for motion. */
+    public static final byte MOTION = 1;
+    /** Fixture slot for position. */
+    public static final byte POSITION = 3;
+    /** Fixture slot for view. */
+    public static final byte VIEW = 4;
 
-  private static final int numberComponents = 5;
-  private static final String[] componentNames = {"Animation", "Motion", null, "Position", "View"};
-  private static final Class<?>[] componentTypes
-		  = {Animation.class, Motion.class, null, Position.class, View.class};
+    /** Number of schema slots, including the reserved gap. */
+    private static final int NUMBER_COMPONENTS = 5;
+    private static final String[] componentNames = {"Animation", "Motion", null, "Position", "View"};
+    private static final Class<?>[] componentTypes
+          = {Animation.class, Motion.class, null, Position.class, View.class};
 
-  public static int getNumberComponents() {
-    return numberComponents;
-  }
+    public static int getNumberComponents() {
+        return NUMBER_COMPONENTS;
+    }
 
-  public static String[] getComponentNames() {
-    return componentNames;
-  }
+    public static String[] getComponentNames() {
+        return componentNames;
+    }
 
-  public static Class<?>[] getComponentTypes() {
-    return componentTypes;
-  }
+    public static Class<?>[] getComponentTypes() {
+        return componentTypes;
+    }
 }

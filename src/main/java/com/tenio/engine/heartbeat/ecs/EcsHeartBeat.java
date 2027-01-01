@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -37,63 +37,78 @@ import com.tenio.engine.physic2d.graphic.Paint;
  */
 public class EcsHeartBeat extends AbstractHeartBeat {
 
-  private final Systems systems = new Systems();
+    private final Systems systems;
 
-  public EcsHeartBeat(int viewWidth, int viewHeight) {
-    super(viewWidth, viewHeight);
-  }
+    /**
+     * Creates an ECS heartbeat with an optional desktop debug viewport.
+     *
+     * @param viewWidth the viewport width
+     * @param viewHeight the viewport height
+     */
+    public EcsHeartBeat(int viewWidth, int viewHeight) {
+        super(viewWidth, viewHeight);
+        this.systems = new Systems();
+    }
 
-  public void addSystem(System system) {
-    systems.add(system);
-  }
+    /**
+     * Registers a system before simulation starts.
+     *
+     * @param system the system to register
+     */
+    public void addSystem(System system) {
+        systems.add(system);
+    }
 
-  public void clearSystems() {
-    systems.clearSystems();
-  }
+    /**
+     * Clears the configured system collection; call only while the heartbeat is stopped.
+     */
+    public void clearSystems() {
+        systems.clearSystems();
+    }
 
-  @Override
-  protected void onCreate() {
-    systems.initialize();
-  }
+    @Override
+    protected void onCreate() {
+        systems.initialize();
+    }
 
-  @Override
-  protected void onMessage(ExtraMessage message) {
-  }
+    @Override
+    protected void onMessage(ExtraMessage message) {
+    }
 
-  @Override
-  protected void onUpdate(float deltaTime) {
-    systems.execute(deltaTime);
-  }
+    @Override
+    protected void onUpdate(float deltaTime) {
+        systems.execute(deltaTime);
+    }
 
-  @Override
-  protected void onRender(Paint paint) {
-    systems.render(paint);
-  }
+    @Override
+    protected void onRender(Paint paint) {
+        systems.render(paint);
+    }
 
-  @Override
-  protected void onPause() {
-    systems.paused(true);
-  }
+    @Override
+    protected void onPause() {
+        systems.paused(true);
+    }
 
-  @Override
-  protected void onResume() {
-    systems.paused(false);
-  }
+    @Override
+    protected void onResume() {
+        systems.paused(false);
+    }
 
-  @Override
-  protected void onDispose() {
-    systems.tearDown();
-  }
+    @Override
+    protected void onDispose() {
+        systems.tearDown();
+    }
 
-  @Override
-  protected void onAction1() {
-  }
+    @Override
+    protected void onAction1() {
+    }
 
-  @Override
-  protected void onAction2() {
-  }
+    @Override
+    protected void onAction2() {
+    }
 
-  @Override
-  protected void onAction3() {
-  }
+    @Override
+    protected void onAction3() {
+    }
 }

@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -37,118 +37,131 @@ import com.tenio.engine.ecs.pool.ComponentPool;
  */
 public interface Entity {
 
-  /**
-   * Retrieves the entity's id.
-   *
-   * @return entity's id
-   */
-  String getId();
+    /**
+     * Retrieves the entity's id.
+     *
+     * @return entity's id
+     */
+    String getId();
 
-  /**
-   * Set new id.
-   *
-   * @param id the desired id
-   */
-  void setId(String id);
+    /**
+     * Set new id.
+     *
+     * @param id the desired id
+     */
+    void setId(String id);
 
-  /**
-   * Retrieves the list of component pools.
-   *
-   * @return an array of {@link ComponentPool}
-   */
-  ElementPool<Component>[] getComponentPools();
+    /**
+     * Retrieves the list of component pools.
+     *
+     * @return an array of {@link ComponentPool}
+     */
+    ElementPool<Component>[] getComponentPools();
 
-  /**
-   * Set list of component pools, each component pool manages specific component
-   * type.
-   *
-   * @param componentPools an array of {@link ComponentPool}
-   */
-  void setComponentPools(ElementPool<Component>[] componentPools);
+    /**
+     * Retrieves one component pool without copying the pool array.
+     *
+     * @param index component slot
+     * @return component pool, or null if no pool exists
+     * @since 1.1.0
+     */
+    default ElementPool<Component> getComponentPool(int index) {
+        var pools = getComponentPools();
+        return pools == null ? null : pools[index];
+    }
 
-  /**
-   * Retrieves the context information.
-   *
-   * @return see {@link ContextInfo}
-   */
-  ContextInfo getContextInfo();
 
-  /**
-   * Set context information.
-   *
-   * @param contextInfo see {@link ContextInfo}
-   */
-  void setContextInfo(ContextInfo contextInfo);
+    /**
+     * Set list of component pools, each component pool manages specific component
+     * type.
+     *
+     * @param componentPools an array of {@link ComponentPool}
+     */
+    void setComponentPools(ElementPool<Component>[] componentPools);
 
-  /**
-   * Set new component.
-   *
-   * @param index     the component index
-   * @param component the component object
-   */
-  void setComponent(int index, Component component);
+    /**
+     * Retrieves the context information.
+     *
+     * @return see {@link ContextInfo}
+     */
+    ContextInfo getContextInfo();
 
-  /**
-   * Remove component by index.
-   *
-   * @param index the component index
-   */
-  void removeComponent(int index);
+    /**
+     * Set context information.
+     *
+     * @param contextInfo see {@link ContextInfo}
+     */
+    void setContextInfo(ContextInfo contextInfo);
 
-  /**
-   * Replace old component by new component by index.
-   *
-   * @param index     the component index
-   * @param component the component object
-   */
-  void replaceComponent(int index, Component component);
+    /**
+     * Set new component.
+     *
+     * @param index     the component index
+     * @param component the component object
+     */
+    void setComponent(int index, Component component);
 
-  /**
-   * Retrieves the component by index.
-   *
-   * @param index the component index
-   * @return the corresponding component
-   */
-  Component getComponent(int index);
+    /**
+     * Remove component by index.
+     *
+     * @param index the component index
+     */
+    void removeComponent(int index);
 
-  /**
-   * Retrieves a list of the current entity.
-   *
-   * @return list of components
-   */
-  Component[] getComponents();
+    /**
+     * Replace old component by new component by index.
+     *
+     * @param index     the component index
+     * @param component the component object
+     */
+    void replaceComponent(int index, Component component);
 
-  /**
-   * Check if the component is existed or not.
-   *
-   * @param index component index
-   * @return <b>true</b> if the component is existed, <b>false</b> otherwise
-   */
-  boolean hasComponent(int index);
+    /**
+     * Retrieves the component by index.
+     *
+     * @param index the component index
+     * @return the corresponding component
+     */
+    Component getComponent(int index);
 
-  /**
-   * Check if all the components in list are existed or not.
-   *
-   * @param indices list of component indices
-   * @return <b>true</b> if the all components are existed, <b>false</b> otherwise
-   */
-  boolean hasComponents(int... indices);
+    /**
+     * Retrieves a list of the current entity.
+     *
+     * @return list of components
+     */
+    Component[] getComponents();
 
-  /**
-   * Check if one of components in list are existed or not.
-   *
-   * @param indices list of component indices
-   * @return <b>true</b> if the one of components in list is existed, <b>false</b> otherwise
-   */
-  boolean hasAnyComponent(int... indices);
+    /**
+     * Check if the component is existed or not.
+     *
+     * @param index component index
+     * @return <b>true</b> if the component is existed, <b>false</b> otherwise
+     */
+    boolean hasComponent(int index);
 
-  /**
-   * Remove all components.
-   */
-  void removeAllComponents();
+    /**
+     * Check if all the components in list are existed or not.
+     *
+     * @param indices list of component indices
+     * @return <b>true</b> if the all components are existed, <b>false</b> otherwise
+     */
+    boolean hasComponents(int... indices);
 
-  /**
-   * Reset entity.
-   */
-  void reset();
+    /**
+     * Check if one of components in list are existed or not.
+     *
+     * @param indices list of component indices
+     * @return <b>true</b> if the one of components in list is existed, <b>false</b> otherwise
+     */
+    boolean hasAnyComponent(int... indices);
+
+    /**
+     * Remove all components.
+     */
+    void removeAllComponents();
+
+    /**
+     * Reset entity.
+     */
+    void reset();
 }

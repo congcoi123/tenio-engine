@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -29,125 +29,193 @@ import com.tenio.common.exception.NullElementPoolException;
 import com.tenio.common.logger.SystemLogger;
 import com.tenio.common.pool.ElementPool;
 import com.tenio.engine.ecs.basis.Component;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.RejectedExecutionException;
 import javax.annotation.concurrent.GuardedBy;
 
 /**
- * The object pool mechanism for {@link Component}.
+ * Bounded, identity-based component pool. A component attached to an entity is unavailable until
+ * that exact owner removes it. Callers must initialize the fields of a borrowed component before
+ * exposing it as game state. Mutable component state is simulation-owned.
  */
 public final class ComponentPool extends SystemLogger implements ElementPool<Component> {
 
-  private final Class<?> clazz;
-  @GuardedBy("this")
-  private Component[] pool;
-  @GuardedBy("this")
-  private boolean[] used;
+    /** Default maximum number of pooled components of a single type. */
+    private static final int DEFAULT_MAX_CAPACITY = 65_536;
+    private final Constructor<? extends Component> constructor;
+    private final int maximumCapacity;
+    @GuardedBy("this")
+    private final Map<Component, Lease> components;
+    @GuardedBy("this")
+    private final ArrayDeque<Component> available;
 
-  /**
-   * Initialization.
-   *
-   * @param clazz the class of element
-   */
-  public ComponentPool(Class<?> clazz) {
-    this.clazz = clazz;
-    pool = new Component[CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL];
-    used = new boolean[CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL];
-
-    if (!Component.class.isAssignableFrom(clazz)) {
-      throw new IllegalArgumentException(clazz.getName() + " does not implement Component");
-    }
-    for (int i = 0; i < pool.length; i++) {
-      pool[i] = createElement();
-    }
-  }
-
-  @Override
-  public synchronized Component get() {
-    for (int i = 0; i < used.length; i++) {
-      if (!used[i]) {
-        used[i] = true;
-        return pool[i];
-      }
-    }
-    // If we got here, then all the Elements are in use. We will
-    // increase the number in our pool by @ADD_ELEMENT_POOL (arbitrary value for
-    // illustration purposes).
-    var oldUsed = used;
-    used = new boolean[oldUsed.length + CommonConstant.ADDITIONAL_NUMBER_ELEMENTS_POOL];
-    System.arraycopy(oldUsed, 0, used, 0, oldUsed.length);
-
-    var oldPool = pool;
-    pool = new Component[oldPool.length + CommonConstant.ADDITIONAL_NUMBER_ELEMENTS_POOL];
-    System.arraycopy(oldPool, 0, pool, 0, oldPool.length);
-
-    for (int i = oldPool.length; i < pool.length; i++) {
-      pool[i] = createElement();
+    /**
+     * Constructs a pool for one component type.
+     *
+     * @param clazz component implementation with an accessible no-argument constructor
+     */
+    public ComponentPool(Class<?> clazz) {
+        this(clazz, DEFAULT_MAX_CAPACITY);
     }
 
-    if (isInfoEnabled()) {
-      info("COMPONENT POOL", buildgen("Increase the number of elements by ",
-          CommonConstant.ADDITIONAL_NUMBER_ELEMENTS_POOL, " to ", used.length));
-    }
-
-    used[oldPool.length] = true;
-    return pool[oldPool.length];
-  }
-
-  @Override
-  public synchronized void repay(Component element) {
-    Objects.requireNonNull(element, "element");
-    for (int i = 0; i < pool.length; i++) {
-      if (pool[i] == element) {
-        if (!used[i]) {
-          throw new NullElementPoolException("Element was already repaid: " + element);
+    /**
+     * Constructs a pool with a bounded maximum capacity.
+     *
+     * @param clazz component implementation with an accessible no-argument constructor
+     * @param maximumCapacity maximum number of pooled components
+     * @since 1.1.0
+     */
+    public ComponentPool(Class<?> clazz, int maximumCapacity) {
+        this.components = new IdentityHashMap<>();
+        this.available = new ArrayDeque<>();
+        Objects.requireNonNull(clazz, "clazz");
+        if (!Component.class.isAssignableFrom(clazz) || maximumCapacity <= 0) {
+            throw new IllegalArgumentException("Invalid component pool type or capacity");
         }
-        used[i] = false;
-        return;
-      }
-    }
-    throw new NullElementPoolException(element.toString());
-  }
-
-  @Override
-  public synchronized void cleanup() {
-    java.util.Arrays.fill(used, false);
-  }
-
-  @Override
-  public synchronized int getPoolSize() {
-    return (pool.length == used.length) ? pool.length : -1;
-  }
-
-  @Override
-  public synchronized int getAvailableSlot() {
-    int slot = 0;
-    for (boolean b : used) {
-      if (!b) {
-        slot++;
-      }
+        try {
+            constructor = clazz.asSubclass(Component.class).getDeclaredConstructor();
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalArgumentException("Cannot create pooled component: " + clazz.getName(), exception);
+        }
+        this.maximumCapacity = maximumCapacity;
+        grow(Math.min(maximumCapacity, CommonConstant.DEFAULT_NUMBER_ELEMENTS_POOL));
     }
 
-    return slot;
-  }
-
-  /** Returns whether the element is currently checked out from this pool. */
-  public synchronized boolean isBorrowed(Component element) {
-    for (int i = 0; i < pool.length; i++) {
-      if (pool[i] == element) {
-        return used[i];
-      }
+    @Override
+    public synchronized Component get() {
+        if (available.isEmpty()) {
+            int remaining = maximumCapacity - components.size();
+            if (remaining <= 0) {
+                throw new RejectedExecutionException("Component pool is full");
+            }
+            grow(Math.min(remaining, CommonConstant.ADDITIONAL_NUMBER_ELEMENTS_POOL));
+        }
+        var component = available.removeFirst();
+        components.get(component).borrowed = true;
+        return component;
     }
-    return false;
-  }
 
-  private Component createElement() {
-    try {
-      return (Component) clazz.getDeclaredConstructor().newInstance();
-    } catch (InstantiationException | IllegalAccessException | IllegalArgumentException
-        | InvocationTargetException | NoSuchMethodException | SecurityException exception) {
-      throw new IllegalArgumentException("Cannot create pooled component: " + clazz.getName(),
-          exception);
+    @Override
+    public synchronized void repay(Component element) {
+        var lease = components.get(Objects.requireNonNull(element, "element"));
+        if (lease == null || !lease.borrowed) {
+            throw new NullElementPoolException("Component is not borrowed");
+        }
+        // Existing callers may request repayment just before removeComponent. Keep the component
+        // attached and unavailable until its exact owner actually removes it.
+        if (lease.owner == null) {
+            release(element, lease);
+        }
     }
-  }
+
+    /**
+     * Attaches a borrowed pooled component to an exact entity instance.
+     * Application-created components are not pooled and return false.
+     *
+     * @param element component to attach
+     * @param owner entity that will own the component
+     * @return whether the component originated in this pool
+     * @since 1.1.0
+     */
+    public synchronized boolean claim(Component element, Object owner) {
+        Objects.requireNonNull(owner, "owner");
+        var lease = components.get(Objects.requireNonNull(element, "element"));
+        if (lease == null) {
+            return false;
+        }
+        if (!lease.borrowed || lease.owner != null) {
+            throw new IllegalStateException("Component is not available for attachment");
+        }
+        lease.owner = owner;
+        return true;
+    }
+
+    /**
+     * Releases a component attached to the supplied owner. An external component is ignored.
+     *
+     * @param element previously attached component
+     * @param owner entity removing the component
+     * @throws NullPointerException if either argument is null
+     * @since 1.1.0
+     */
+    public synchronized void release(Component element, Object owner) {
+        Objects.requireNonNull(owner, "owner");
+        var lease = components.get(Objects.requireNonNull(element, "element"));
+        if (lease != null) {
+            if (lease.owner != owner) {
+                throw new IllegalStateException("Component belongs to a different owner");
+            }
+            release(element, lease);
+        }
+    }
+
+    private void release(Component element, Lease lease) {
+        lease.owner = null;
+        lease.borrowed = false;
+        available.addFirst(element);
+    }
+
+    /**
+     * Returns all unattached elements to the pool. Cleanup requires that entities have already
+     * released their attached components and no caller retains an outstanding borrowed reference.
+     */
+    @Override
+    public synchronized void cleanup() {
+        if (components.values().stream().anyMatch(lease -> lease.owner != null)) {
+            throw new IllegalStateException("Attached components must be removed before cleanup");
+        }
+        available.clear();
+        components.forEach((element, lease) -> {
+            lease.borrowed = false;
+            available.addLast(element);
+        });
+    }
+
+    @Override
+    public synchronized int getPoolSize() {
+        return components.size();
+    }
+
+    @Override
+    public synchronized int getAvailableSlot() {
+        return available.size();
+    }
+
+    /**
+     * Checks whether a particular pooled component is checked out.
+     *
+     * @param element component identity
+     * @return true if checked out
+     */
+    public synchronized boolean isBorrowed(Component element) {
+        var lease = components.get(element);
+        return lease != null && lease.borrowed;
+    }
+
+    private void grow(int count) {
+        var added = new ArrayList<Component>(count);
+        try {
+            for (int i = 0; i < count; i++) {
+                added.add(constructor.newInstance());
+            }
+        } catch (InstantiationException | IllegalAccessException | InvocationTargetException failure) {
+            throw new IllegalArgumentException("Cannot create pooled component", failure);
+        }
+        for (var element : added) {
+            components.put(element, new Lease());
+            available.addLast(element);
+        }
+    }
+
+    /** Mutable checkout state owned by the pool monitor. */
+    private static final class Lease {
+        private boolean borrowed;
+        private Object owner;
+    }
 }

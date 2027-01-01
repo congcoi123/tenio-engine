@@ -1,7 +1,7 @@
 /*
 The MIT License
 
-Copyright (c) 2016-2026 kong <congcoi123@gmail.com>
+Copyright (c) 2016-2027 kong <congcoi123@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -29,5 +29,10 @@ package com.tenio.engine.exception;
  */
 public final class HeartbeatNotFoundException extends Exception {
 
-  private static final long serialVersionUID = 7597111087047955872L;
+    private static final long serialVersionUID = 7597111087047955872L;
+
+    /** Creates the exception for the failed lifecycle operation. */
+    public HeartbeatNotFoundException() {
+        super();
+    }
 }
